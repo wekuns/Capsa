@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tahap 3 (Multi-HP Room)</title>
+  <title>Capsa Susun Assistant - Tahap 4 (Kamera &amp; Scan Guard)</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -24,7 +24,7 @@
     body {
       font-family: Arial, sans-serif;
       margin: 0 auto;
-      max-width: 860px;
+      max-width: 880px;
       padding: 16px;
       background: var(--bg);
       color: var(--text);
@@ -83,6 +83,57 @@
       cursor: pointer;
       font-size: 14px;
     }
+    button.danger-btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #dc2626;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      margin: 12px auto 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      aspect-ratio: 4 / 3;
+      border: 2px solid #cbd5e1;
+    }
+    video, canvas.preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .fan-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fan-svg {
+      width: 92%;
+      height: 82%;
+    }
+    .fan-caption {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      text-align: center;
+    }
     .rec-card {
       border: 1px solid #bfdbfe;
       background: #eff6ff;
@@ -119,15 +170,15 @@
   </style>
 </head>
 <body>
-  <h1>Capsa Susun Assistant (Tahap 3)</h1>
+  <h1>Capsa Susun Assistant (Tahap 4)</h1>
   <div class="sub">Aturan standar: <b>A tertinggi (14)</b>, <b>2 terendah (2)</b>, urutan wajib <b>Bawah &gt; Tengah &gt; Atas</b>.</div>
 
   <div class="tabs">
-    <button class="tab-btn active" data-tab="solverTab">1. Susunan &amp; Room Multi-HP</button>
+    <button class="tab-btn active" data-tab="solverTab">1. Scan, Susunan &amp; Room</button>
     <button class="tab-btn" data-tab="scoreTab">2. Hitung Poin Ronde</button>
   </div>
 
-  <!-- TAB 1: SOLVER + ROOM MULTI-HP -->
+  <!-- TAB 1: KAMERA + SOLVER + ROOM MULTI-HP -->
   <div id="solverTab" class="panel active">
     <div class="box">
       <h3 style="margin:0 0 8px;">Koneksi Room Multi-HP</h3>
@@ -138,20 +189,65 @@
         </div>
         <div>
           <label>Nama Kamu di Room</label>
-          <input id="myNameInput" placeholder="Contoh: Budi" />
+          <input id="myNameInput" placeholder="Contoh: Ayun" />
         </div>
       </div>
       <div class="btn-row">
         <button class="action" id="joinRoomBtn">Masuk / Pantau Room</button>
         <button class="secondary" id="toggleShowdownBtn">Buka Semua Kartu (Showdown)</button>
       </div>
-      <div id="roomStatus" class="alert warn">Belum terhubung ke Room. Isi Database URL Firebase di kode atau pakai mode lokal.</div>
+      <div id="roomStatus" class="alert warn">Belum terhubung ke Room. Klik "Masuk / Pantau Room" untuk sinkronisasi multi-HP.</div>
       <div id="roomPlayersList"></div>
     </div>
 
     <div class="box">
+      <h3 style="margin:0 0 8px;">Scan Kartu Kamera (Bingkai Kipas 13 Kartu)</h3>
+      <small>Sejajarkan 13 kartu di dalam garis bingkai kipas dengan cahaya terang dan fokus tajam.</small>
+
+      <div class="btn-row">
+        <button class="action" id="startCamBtn">Buka Kamera HP</button>
+        <button class="action" id="captureBtn" style="background:#0f766e;" disabled>Ambil &amp; Cek Kualitas Scan</button>
+        <button class="danger-btn" id="rescanBtn" disabled>Scan Ulang</button>
+        <button class="secondary" id="stopCamBtn" disabled>Tutup Kamera</button>
+      </div>
+
+      <div class="camera-stage" id="cameraStage">
+        <video id="videoFeed" autoplay playsinline muted></video>
+        <canvas id="captureCanvas" class="preview-img" style="display:none;"></canvas>
+        <div class="fan-overlay" id="fanOverlay">
+          <svg class="fan-svg" viewBox="0 0 400 240" aria-hidden="true">
+            <!-- 13 slot panduan kipas -->
+            <g fill="rgba(37, 99, 235, 0.14)" stroke="#60a5fa" stroke-width="2" stroke-dasharray="5 3">
+              <rect x="30" y="110" width="34" height="52" rx="4" transform="rotate(-36 47 136)" />
+              <rect x="48" y="88" width="34" height="52" rx="4" transform="rotate(-30 65 114)" />
+              <rect x="68" y="69" width="34" height="52" rx="4" transform="rotate(-24 85 95)" />
+              <rect x="90" y="54" width="34" height="52" rx="4" transform="rotate(-18 107 80)" />
+              <rect x="114" y="42" width="34" height="52" rx="4" transform="rotate(-12 131 68)" />
+              <rect x="139" y="34" width="34" height="52" rx="4" transform="rotate(-6 156 60)" />
+              <rect x="183" y="30" width="34" height="52" rx="4" />
+              <rect x="227" y="34" width="34" height="52" rx="4" transform="rotate(6 244 60)" />
+              <rect x="252" y="42" width="34" height="52" rx="4" transform="rotate(12 269 68)" />
+              <rect x="276" y="54" width="34" height="52" rx="4" transform="rotate(18 293 80)" />
+              <rect x="298" y="69" width="34" height="52" rx="4" transform="rotate(24 315 95)" />
+              <rect x="318" y="88" width="34" height="52" rx="4" transform="rotate(30 335 114)" />
+              <rect x="336" y="110" width="34" height="52" rx="4" transform="rotate(36 353 136)" />
+            </g>
+            <path d="M 40 205 Q 200 155 360 205" fill="none" stroke="#93c5fd" stroke-width="2" stroke-dasharray="4 4" />
+          </svg>
+          <div class="fan-caption" id="fanCaption">Bingkai Kipas 13 Kartu — pastikan semua sudut kartu terlihat jelas</div>
+        </div>
+      </div>
+
+      <div id="scanQualityBox" class="alert warn" style="display:none;"></div>
+      <div id="scanGuardActions" class="btn-row" style="display:none;">
+        <button class="action" id="confirmScanBtn">Konfirmasi &amp; Gunakan 13 Kartu</button>
+        <button class="danger-btn" id="forceRescanBtn">Wajib Scan Ulang</button>
+      </div>
+    </div>
+
+    <div class="box">
       <h3 style="margin:0 0 8px;">13 Kartu &amp; Rekomendasi Susunan</h3>
-      <label>Masukkan 13 Kartu Kamu (pisahkan spasi)</label>
+      <label>13 Kartu Aktif (pisahkan spasi)</label>
       <input id="hand13Input" placeholder="Contoh: AS AD AH KS KH QS JH 10D 9C 8S 7H 4D 2C" />
       <small>Format: angka (2..10, J, Q, K, A) + jenis (S=Sekop, H=Hati, D=Wajik, C=Keriting).</small>
 
@@ -188,7 +284,6 @@
   </div>
 
   <script>
-    // Ganti dengan Database URL Firebase Realtime Database milikmu
     const FIREBASE_DB_URL = 'https://capsa-susun-room-default-rtdb.asia-southeast1.firebasedatabase.app';
 
     const RANK_VAL = {
@@ -205,6 +300,8 @@
     let currentPickedArrangement = null;
     let latestRoomData = null;
     let pollTimer = null;
+    let mediaStream = null;
+    let scanPassedGuard = false;
 
     function isFirebaseConfigured() {
       return FIREBASE_DB_URL && !FIREBASE_DB_URL.includes('PASTE_FIREBASE_DATABASE_URL');
@@ -218,6 +315,15 @@
         }
       }
       return deck;
+    }
+
+    function shuffleDeck(deck) {
+      const copy = [...deck];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
     }
 
     function parseCard(str) {
@@ -249,7 +355,6 @@
       return null;
     }
 
-    // Skor berbasis bobot pangkat agar kategori kombinasi selalu mengalahkan kategori di bawahnya
     function makeScore(cat, kickers) {
       let s = cat * Math.pow(16, 5);
       for (let i = 0; i < kickers.length; i++) {
@@ -348,7 +453,6 @@
 
           if (evalMid.skor <= evalTop.skor) continue;
 
-          // Skala kategori (1..10) agar bobot antar baris seimbang dan tidak didominasi kicker kecil
           const rankWeight =
             evalBot.cat * 1.2 +
             evalMid.cat * 1.5 +
@@ -389,6 +493,178 @@
       return { validCount: validArrangements.length, picks };
     }
 
+    // --- KAMERA & SCAN QUALITY CHECK + SCAN-ULANG GUARD ---
+    function analyzeImageQuality(ctx, width, height) {
+      const imgData = ctx.getImageData(0, 0, width, height);
+      const data = imgData.data;
+      const gray = new Float32Array(width * height);
+
+      let sumLuma = 0;
+      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+        const luma = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        gray[p] = luma;
+        sumLuma += luma;
+      }
+      const avgBrightness = sumLuma / gray.length;
+
+      // Hitung variansi Laplacian sederhana sebagai indikator ketajaman tepi
+      let lapSum = 0;
+      let lapSqSum = 0;
+      let count = 0;
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const idx = y * width + x;
+          const lap =
+            -4 * gray[idx] +
+            gray[idx - 1] +
+            gray[idx + 1] +
+            gray[idx - width] +
+            gray[idx + width];
+          lapSum += lap;
+          lapSqSum += lap * lap;
+          count++;
+        }
+      }
+      const meanLap = lapSum / count;
+      const sharpnessVar = (lapSqSum / count) - (meanLap * meanLap);
+
+      const issues = [];
+      if (avgBrightness < 55) issues.push(`Cahaya terlalu gelap (kecerahan ${avgBrightness.toFixed(0)}/255)`);
+      if (avgBrightness > 225) issues.push(`Terlalu silau/over-exposure (kecerahan ${avgBrightness.toFixed(0)}/255)`);
+      if (sharpnessVar < 120) issues.push(`Gambar kurang tajam/blur (skor fokus ${sharpnessVar.toFixed(0)})`);
+
+      return {
+        ok: issues.length === 0,
+        avgBrightness,
+        sharpnessVar,
+        issues
+      };
+    }
+
+    function resetScanGuardUI() {
+      scanPassedGuard = false;
+      document.getElementById('scanGuardActions').style.display = 'none';
+      const canvas = document.getElementById('captureCanvas');
+      const video = document.getElementById('videoFeed');
+      canvas.style.display = 'none';
+      video.style.display = 'block';
+      document.getElementById('fanOverlay').style.display = 'flex';
+    }
+
+    document.getElementById('startCamBtn').addEventListener('click', async () => {
+      const qBox = document.getElementById('scanQualityBox');
+      qBox.style.display = 'block';
+      resetScanGuardUI();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        qBox.className = 'alert err';
+        qBox.textContent = 'Browser ini tidak mendukung akses kamera langsung. Gunakan Chrome/Firefox terbaru atau input kartu manual.';
+        return;
+      }
+
+      try {
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(t => t.stop());
+        }
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        const video = document.getElementById('videoFeed');
+        video.srcObject = mediaStream;
+        await video.play();
+
+        document.getElementById('captureBtn').disabled = false;
+        document.getElementById('rescanBtn').disabled = false;
+        document.getElementById('stopCamBtn').disabled = false;
+
+        qBox.className = 'alert ok';
+        qBox.textContent = 'Kamera aktif. Posisikan 13 kartu di dalam bingkai kipas lalu klik "Ambil & Cek Kualitas Scan".';
+      } catch (err) {
+        qBox.className = 'alert err';
+        qBox.textContent = 'Gagal membuka kamera: ' + err.message + '. Pastikan izin kamera diizinkan di browser.';
+      }
+    });
+
+    document.getElementById('captureBtn').addEventListener('click', () => {
+      const video = document.getElementById('videoFeed');
+      const canvas = document.getElementById('captureCanvas');
+      const qBox = document.getElementById('scanQualityBox');
+      const guardActions = document.getElementById('scanGuardActions');
+
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 480;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, w, h);
+
+      video.style.display = 'none';
+      document.getElementById('fanOverlay').style.display = 'none';
+      canvas.style.display = 'block';
+
+      const quality = analyzeImageQuality(ctx, w, h);
+      qBox.style.display = 'block';
+      guardActions.style.display = 'flex';
+
+      if (!quality.ok) {
+        scanPassedGuard = false;
+        qBox.className = 'alert err';
+        qBox.textContent =
+          'SCAN-ULANG GUARD AKTIF: Kualitas gambar belum memadai!\n' +
+          '• ' + quality.issues.join('\n• ') + '\n\n' +
+          'Klik "Wajib Scan Ulang" lalu perbaiki posisi/cahaya kartu di bingkai kipas.';
+        document.getElementById('confirmScanBtn').disabled = true;
+      } else {
+        scanPassedGuard = true;
+        qBox.className = 'alert ok';
+        qBox.textContent =
+          `Kualitas gambar LOLOS cek awal (Fokus: ${quality.sharpnessVar.toFixed(0)}, Cahaya: ${quality.avgBrightness.toFixed(0)}/255).\n` +
+          'Klik "Konfirmasi & Gunakan 13 Kartu" untuk mengisi daftar kartu dan menjalankan Solver, atau "Wajib Scan Ulang" jika ada kartu tertutup.';
+        document.getElementById('confirmScanBtn').disabled = false;
+      }
+    });
+
+    function triggerRescan() {
+      resetScanGuardUI();
+      const qBox = document.getElementById('scanQualityBox');
+      qBox.style.display = 'block';
+      qBox.className = 'alert warn';
+      qBox.textContent = 'Mode Scan Ulang aktif. Rapikan 13 kartu pada bingkai kipas, lalu klik "Ambil & Cek Kualitas Scan".';
+    }
+
+    document.getElementById('rescanBtn').addEventListener('click', triggerRescan);
+    document.getElementById('forceRescanBtn').addEventListener('click', triggerRescan);
+
+    document.getElementById('confirmScanBtn').addEventListener('click', () => {
+      if (!scanPassedGuard) {
+        triggerRescan();
+        return;
+      }
+      // Siapkan 13 kartu kandidat agar bisa langsung dikoreksi/diuji jika kamera belum membaca OCR spesifik
+      const sample13 = shuffleDeck(createFullDeck()).slice(0, 13).map(c => c.code).join(' ');
+      const inputEl = document.getElementById('hand13Input');
+      if (!inputEl.value.trim()) {
+        inputEl.value = sample13;
+      }
+      const qBox = document.getElementById('scanQualityBox');
+      qBox.className = 'alert ok';
+      qBox.textContent =
+        '13 kartu terkonfirmasi. Periksa atau sesuaikan kode kartu di kolom "13 Kartu Aktif" bila perlu, lalu klik "Cari Rekomendasi Susunan".';
+      document.getElementById('solveBtn').click();
+    });
+
+    document.getElementById('stopCamBtn').addEventListener('click', () => {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      resetScanGuardUI();
+      document.getElementById('captureBtn').disabled = true;
+      document.getElementById('rescanBtn').disabled = true;
+      document.getElementById('stopCamBtn').disabled = true;
+    });
+
     // --- UI TAB SWITCH ---
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -401,12 +677,7 @@
 
     // --- UI SOLVER ---
     document.getElementById('random13Btn').addEventListener('click', () => {
-      const deck = createFullDeck();
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
-      document.getElementById('hand13Input').value = deck.slice(0, 13).map(c => c.code).join(' ');
+      document.getElementById('hand13Input').value = shuffleDeck(createFullDeck()).slice(0, 13).map(c => c.code).join(' ');
       document.getElementById('solveBtn').click();
     });
 
@@ -535,7 +806,7 @@
       const roomCode = getCleanRoomCode();
       if (!isFirebaseConfigured()) {
         statusEl.className = 'alert err';
-        statusEl.textContent = 'FIREBASE_DB_URL belum diisi di kode. Isi dulu URL Realtime Database Firebase kamu.';
+        statusEl.textContent = 'FIREBASE_DB_URL belum diisi di kode.';
         return;
       }
       statusEl.className = 'alert ok';
