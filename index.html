@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tahap 4 (Scan Beruntun Pojok Kartu)</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <title>Capsa Susun Assistant - Tap 2 Langkah</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -74,26 +73,6 @@
       font-size: 14px;
     }
     button.action:hover { background: var(--primary-hover); }
-    button.ok-btn {
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      background: #15803d;
-      color: #fff;
-      font-weight: bold;
-      cursor: pointer;
-      font-size: 14px;
-    }
-    button.warn-btn {
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      background: #d97706;
-      color: #fff;
-      font-weight: bold;
-      cursor: pointer;
-      font-size: 14px;
-    }
     button.secondary {
       padding: 10px 14px;
       border: 1px solid #cbd5e1;
@@ -104,17 +83,7 @@
       cursor: pointer;
       font-size: 14px;
     }
-    button.danger-btn {
-      padding: 10px 14px;
-      border: none;
-      border-radius: 8px;
-      background: #dc2626;
-      color: #fff;
-      font-weight: bold;
-      cursor: pointer;
-      font-size: 14px;
-    }
-    .step-header {
+    .step-banner {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -124,135 +93,104 @@
       border: 1px solid #bfdbfe;
       padding: 10px 14px;
       border-radius: 10px;
-      margin-bottom: 10px;
+      margin-top: 10px;
     }
-    .step-title { font-weight: bold; color: #1e3a8a; font-size: 16px; }
-    .camera-stage {
-      position: relative;
-      width: 100%;
-      max-width: 440px;
-      margin: 10px auto 0;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #0f172a;
-      aspect-ratio: 4 / 3;
-      border: 2px solid #cbd5e1;
-    }
-    video, canvas.preview-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .single-card-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .single-card-box {
-      position: relative;
-      width: 112px;
-      height: 128px;
-      border: 2px dashed rgba(147, 197, 253, 0.85);
-      background: rgba(15, 23, 42, 0.14);
-      border-radius: 10px;
-      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.34);
-    }
-    .corner-target-box {
-      position: absolute;
-      top: 6px;
-      left: 6px;
-      width: 42px;
-      height: 54px;
-      border: 2.5px solid #facc15;
-      background: rgba(250, 204, 21, 0.16);
-      border-radius: 6px;
-    }
-    .corner-tag {
-      position: absolute;
-      top: 64px;
-      left: 6px;
-      background: rgba(15, 23, 42, 0.85);
-      color: #fde047;
-      font-size: 10px;
+    .step-text { font-weight: bold; color: #1e3a8a; font-size: 14px; }
+    .picker-label {
+      font-size: 13px;
       font-weight: bold;
-      padding: 2px 5px;
-      border-radius: 4px;
+      color: var(--muted);
+      margin: 12px 0 6px;
     }
-    .fan-caption {
-      position: absolute;
-      bottom: 8px;
-      left: 8px;
-      right: 8px;
-      background: rgba(15, 23, 42, 0.82);
-      color: #f8fafc;
-      font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 6px;
-      text-align: center;
+    .rank-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
     }
-    .verify-box {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 10px;
+    @media (max-width: 480px) {
+      .rank-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+    .rank-btn {
+      padding: 12px 6px;
       border: 1px solid #cbd5e1;
-      background: #f8fafc;
-    }
-    .detected-big {
-      font-size: 22px;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
       font-weight: bold;
-      margin: 6px 0;
+      font-size: 15px;
+      cursor: pointer;
     }
-    .detected-big.red-suit { color: #b91c1c; }
-    .correction-picker {
-      margin-top: 12px;
-      padding: 12px;
+    .rank-btn.active-rank {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .rank-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .suit-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .suit-btn {
+      padding: 12px 8px;
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
-      border: 1px solid #f59e0b;
-      background: #fffbeb;
+      background: #fff;
+      color: var(--text);
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
     }
-    .selected-tray {
+    .suit-btn.red-suit { color: #b91c1c; }
+    .suit-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .suit-btn.red-suit:hover:not(:disabled) {
+      border-color: #dc2626;
+      background: #fef2f2;
+    }
+    .suit-btn:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+    }
+    .slots-tray {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 10px;
+      margin-top: 8px;
       padding: 10px;
       background: #f8fafc;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      min-height: 44px;
+      border-radius: 10px;
+      min-height: 48px;
     }
-    .chip {
+    .slot-chip {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       padding: 6px 10px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: bold;
       cursor: pointer;
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      color: var(--text);
-      user-select: none;
-    }
-    .chip.red-suit { color: #b91c1c; }
-    .chip.picked {
+      border: 1px solid #2563eb;
       background: #2563eb;
       color: #fff;
-      border-color: #1d4ed8;
+      user-select: none;
     }
-    .chip.picked.red-suit {
+    .slot-chip.red-suit {
       background: #dc2626;
-      color: #fff;
       border-color: #b91c1c;
     }
-    .suit-row { margin-top: 10px; }
-    .suit-title { font-size: 13px; font-weight: bold; margin-bottom: 6px; color: var(--muted); }
-    .chips-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .group-summary {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
     .rec-card {
       border: 1px solid #bfdbfe;
       background: #eff6ff;
@@ -289,15 +227,15 @@
   </style>
 </head>
 <body>
-  <h1>Capsa Susun Assistant (Tahap 4)</h1>
+  <h1>Capsa Susun Assistant</h1>
   <div class="sub">Aturan standar: <b>A tertinggi (14)</b>, <b>2 terendah (2)</b>, urutan wajib <b>Bawah &gt; Tengah &gt; Atas</b>.</div>
 
   <div class="tabs">
-    <button class="tab-btn active" data-tab="solverTab">1. Scan Beruntun 1..13 &amp; Room</button>
+    <button class="tab-btn active" data-tab="solverTab">1. Input Tap &amp; Room</button>
     <button class="tab-btn" data-tab="scoreTab">2. Hitung Poin Ronde</button>
   </div>
 
-  <!-- TAB 1: SCAN BERUNTUN 1..13 + KOREKSI TAP + SOLVER + ROOM MULTI-HP -->
+  <!-- TAB 1: TAP 2 LANGKAH + SOLVER + ROOM MULTI-HP -->
   <div id="solverTab" class="panel active">
     <div class="box">
       <h3 style="margin:0 0 8px;">Koneksi Room Multi-HP</h3>
@@ -320,69 +258,34 @@
     </div>
 
     <div class="box">
-      <div class="step-header">
-        <div class="step-title" id="stepCounterTitle">Scan Kartu ke-1 dari 13</div>
-        <div>
-          <button type="button" class="secondary" id="resetSequenceBtn">Mulai Ulang dari Kartu 1</button>
-        </div>
-      </div>
-      <small>Arahkan 1 kartu ke bingkai dan letakkan angka pojok kiri atas di kotak kuning, lalu tekan <b>Benar</b> atau <b>Koreksi</b>.</small>
+      <h3 style="margin:0 0 6px;">Input Cepat Tap 2 Langkah (Angka → Jenis)</h3>
+      <small>Tap <b>Angka</b> dulu, lalu tap <b>Jenis (♠ ♥ ♦ ♣)</b>. Kartu kembar otomatis dikunci, dan begitu genap 13 kartu susunan langsung dihitung.</small>
 
-      <div class="camera-stage" id="cameraStage">
-        <video id="videoFeed" autoplay playsinline muted></video>
-        <canvas id="captureCanvas" class="preview-img" style="display:none;"></canvas>
-        <div class="single-card-overlay" id="cardGuideOverlay">
-          <div class="single-card-box">
-            <div class="corner-target-box"></div>
-            <div class="corner-tag">ANGKA</div>
-          </div>
-          <div class="fan-caption" id="guideCaption">Letakkan angka pojok kiri atas kartu di kotak kuning</div>
+      <div class="step-banner">
+        <div class="step-text" id="stepStatusText">Slot #1 dari 13 — Pilih Angka dulu</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="secondary" id="undoBtn">Undo</button>
+          <button type="button" class="secondary" id="clearBtn">Reset</button>
+          <button type="button" class="secondary" id="random13Btn">Acak 13</button>
         </div>
       </div>
 
-      <div class="btn-row">
-        <button class="action" id="startCamBtn">Buka Kamera</button>
-        <button class="action" id="scanSingleBtn" style="background:#0f766e;" disabled>Scan Kartu Ini</button>
-        <button class="secondary" id="quickTapModeBtn">Pilih Tap Kartu Ini</button>
-        <button class="secondary" id="stopCamBtn" disabled>Tutup Kamera</button>
+      <div class="picker-label">Langkah 1: Pilih Angka</div>
+      <div class="rank-grid" id="rankGrid"></div>
+
+      <div class="picker-label" id="suitStepLabel">Langkah 2: Pilih Jenis (tap angka dulu)</div>
+      <div class="suit-grid" id="suitGrid"></div>
+
+      <div style="margin-top:12px;font-weight:bold;font-size:13px;">
+        Baki Kartu: <span id="pickedCountLabel">0 / 13</span> <small>(tap chip untuk menghapus kartu yang salah)</small>
       </div>
-
-      <div id="scanQualityBox" class="alert warn" style="display:none;"></div>
-
-      <div id="verifyCardBox" class="verify-box" style="display:none;">
-        <div><b>Hasil Scan <span id="verifySlotLabel">Kartu ke-1</span>:</b></div>
-        <div id="detectedCardDisplay" class="detected-big">-</div>
-        <div class="btn-row">
-          <button type="button" class="ok-btn" id="confirmCardOkBtn">Benar (Lanjut Berikutnya)</button>
-          <button type="button" class="warn-btn" id="correctCardBtn">Koreksi (Tap Pilihan)</button>
-          <button type="button" class="danger-btn" id="rescanCardBtn">Scan Ulang Kartu Ini</button>
-        </div>
+      <div id="selectedTray" class="slots-tray">
+        <small>Belum ada kartu terpilih.</small>
       </div>
+      <div id="groupSummary" class="group-summary"></div>
 
-      <div id="correctionPickerBox" class="correction-picker" style="display:none;">
-        <div><b>Tap Kartu yang Benar untuk <span id="pickerSlotLabel">Kartu ke-1</span>:</b> <small>(otomatis lanjut ke kartu berikutnya)</small></div>
-        <div id="singleSlotDeckContainer"></div>
-      </div>
-    </div>
-
-    <div class="box">
-      <h3 style="margin:0 0 8px;">Baki 13 Kartu Terkumpul</h3>
-      <small>Tap kartu di baki untuk melepasnya jika ada yang ingin diganti, atau tap chip untuk melengkapi.</small>
-
-      <div style="margin-top:8px;font-weight:bold;font-size:13px;">
-        Terkumpul: <span id="pickedCountLabel">0 / 13</span>
-      </div>
-      <div id="selectedTray" class="selected-tray">
-        <small>Belum ada kartu terkumpul.</small>
-      </div>
-
-      <div class="btn-row">
-        <button class="secondary" id="clearPickedBtn">Kosongkan Semua</button>
-        <button class="secondary" id="random13Btn">Acak 13 Kartu</button>
-      </div>
-
-      <label style="margin-top:14px;">13 Kartu Aktif</label>
-      <input id="hand13Input" placeholder="Terisi otomatis dari scan beruntun 1..13 atau tap kartu" />
+      <label style="margin-top:12px;">13 Kartu Aktif</label>
+      <input id="hand13Input" placeholder="Terisi otomatis dari tap kartu" />
 
       <div class="btn-row">
         <button class="action" id="solveBtn">Cari Rekomendasi Susunan</button>
@@ -428,16 +331,14 @@
     };
     const RANK_ORDER_TAP = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
     const SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
-    const SUIT_LABEL = { S: 'Sekop (S)', H: 'Hati (H)', D: 'Wajik (D)', C: 'Keriting (C)' };
+    const SUIT_NAME_ID = { S: 'Sekop', H: 'Hati', D: 'Wajik', C: 'Keriting' };
     const SUITS = ['S', 'H', 'D', 'C'];
 
     let currentPickedArrangement = null;
     let latestRoomData = null;
     let pollTimer = null;
-    let mediaStream = null;
     let selectedCodes = [];
-    let currentSlotIndex = 0;
-    let pendingScannedCode = null;
+    let pendingRank = null;
 
     function isFirebaseConfigured() {
       return FIREBASE_DB_URL && !FIREBASE_DB_URL.includes('PASTE_FIREBASE_DATABASE_URL');
@@ -487,35 +388,94 @@
       return cards.map(c => `${RANK_NAME[c.rank]}${SUIT_SYM[c.suit]}`).join(' ');
     }
 
-    function updateStepHeader() {
-      const displayNum = Math.min(currentSlotIndex + 1, 13);
-      document.getElementById('stepCounterTitle').textContent =
-        selectedCodes.length >= 13
-          ? 'Selesai (13 dari 13 kartu terkumpul)'
-          : `Scan Kartu ke-${displayNum} dari 13`;
-      document.getElementById('verifySlotLabel').textContent = `Kartu ke-${displayNum}`;
-      document.getElementById('pickerSlotLabel').textContent = `Kartu ke-${displayNum}`;
+    function renderRankAndSuitButtons() {
+      const usedSet = new Set(selectedCodes);
+      const isFull = selectedCodes.length >= 13;
+
+      const rankGrid = document.getElementById('rankGrid');
+      rankGrid.innerHTML = RANK_ORDER_TAP.map(r => {
+        const allFourUsed = SUITS.every(s => usedSet.has(`${r}${s}`));
+        const activeClass = pendingRank === r ? 'active-rank' : '';
+        return `<button type="button" class="rank-btn ${activeClass}" ${isFull || allFourUsed ? 'disabled' : `onclick="selectRank('${r}')"`}>${r}</button>`;
+      }).join('');
+
+      const suitStepLabel = document.getElementById('suitStepLabel');
+      suitStepLabel.textContent = pendingRank
+        ? `Langkah 2: Pilih Jenis untuk angka ${pendingRank}`
+        : 'Langkah 2: Pilih Jenis (tap angka dulu)';
+
+      const suitGrid = document.getElementById('suitGrid');
+      suitGrid.innerHTML = SUITS.map(s => {
+        const isRed = s === 'H' || s === 'D';
+        const candidate = pendingRank ? `${pendingRank}${s}` : null;
+        const alreadyPicked = candidate ? usedSet.has(candidate) : false;
+        const disabled = !pendingRank || isFull || alreadyPicked;
+        const titleTxt = alreadyPicked ? 'Sudah dipilih' : SUIT_NAME_ID[s];
+        return `<button type="button" class="suit-btn ${isRed ? 'red-suit' : ''}" title="${titleTxt}" ${disabled ? 'disabled' : `onclick="selectSuit('${s}')"`}>${SUIT_SYM[s]} <span style="font-size:11px;">${SUIT_NAME_ID[s]}</span></button>`;
+      }).join('');
+
+      const slotNum = Math.min(selectedCodes.length + 1, 13);
+      const stepEl = document.getElementById('stepStatusText');
+      if (selectedCodes.length >= 13) {
+        stepEl.textContent = '13 / 13 kartu lengkap';
+      } else if (pendingRank) {
+        stepEl.textContent = `Slot #${slotNum} dari 13 — Angka ${pendingRank} dipilih, tap jenisnya`;
+      } else {
+        stepEl.textContent = `Slot #${slotNum} dari 13 — Pilih Angka dulu`;
+      }
     }
 
-    function syncPickedToInput() {
-      document.getElementById('hand13Input').value = selectedCodes.join(' ');
-      currentSlotIndex = selectedCodes.length;
-      updateStepHeader();
-      renderSelectedTray();
-      buildSingleSlotDeckUI();
+    window.selectRank = function(rank) {
+      if (selectedCodes.length >= 13) return;
+      pendingRank = (pendingRank === rank) ? null : rank;
+      renderRankAndSuitButtons();
+    };
+
+    window.selectSuit = function(suit) {
+      if (!pendingRank || selectedCodes.length >= 13) return;
+      const code = `${pendingRank}${suit}`;
+      if (!selectedCodes.includes(code)) {
+        selectedCodes.push(code);
+      }
+      pendingRank = null;
+      syncPickedToInput();
+
+      if (selectedCodes.length === 13) {
+        document.getElementById('solveBtn').click();
+      }
+    };
+
+    function renderGroupSummary() {
+      const sumEl = document.getElementById('groupSummary');
+      if (selectedCodes.length === 0) {
+        sumEl.textContent = '';
+        return;
+      }
+      const bySuit = { S: [], H: [], D: [], C: [] };
+      for (const code of selectedCodes) {
+        const s = code.slice(-1);
+        const r = code.slice(0, -1);
+        if (bySuit[s]) bySuit[s].push(r);
+      }
+      const parts = SUITS
+        .filter(s => bySuit[s].length > 0)
+        .map(s => `${SUIT_SYM[s]} (${bySuit[s].length}): ${bySuit[s].join(', ')}`);
+      sumEl.textContent = 'Ringkasan jenis: ' + parts.join(' • ');
     }
 
     function renderSelectedTray() {
       const tray = document.getElementById('selectedTray');
       document.getElementById('pickedCountLabel').textContent = `${selectedCodes.length} / 13`;
       if (selectedCodes.length === 0) {
-        tray.innerHTML = '<small>Belum ada kartu terkumpul.</small>';
+        tray.innerHTML = '<small>Belum ada kartu terpilih.</small>';
+        renderGroupSummary();
         return;
       }
       tray.innerHTML = selectedCodes.map((code, idx) => {
         const isRed = code.endsWith('H') || code.endsWith('D');
-        return `<button type="button" class="chip picked ${isRed ? 'red-suit' : ''}" onclick="removeAt(${idx})" title="Tap untuk lepas">#${idx + 1} ${formatCodeLabel(code)} ✕</button>`;
+        return `<button type="button" class="slot-chip ${isRed ? 'red-suit' : ''}" onclick="removeAt(${idx})" title="Tap untuk hapus">#${idx + 1} ${formatCodeLabel(code)} ✕</button>`;
       }).join('');
+      renderGroupSummary();
     }
 
     window.removeAt = function(idx) {
@@ -523,71 +483,30 @@
       syncPickedToInput();
     };
 
-    window.assignCardAndNext = function(code) {
-      const clean = code.trim().toUpperCase();
-      if (selectedCodes.includes(clean)) {
-        alert(`${formatCodeLabel(clean)} sudah ada di baki 13 kartu. Pilih kartu lain.`);
-        return;
-      }
-      if (selectedCodes.length >= 13) {
-        selectedCodes[12] = clean;
-      } else {
-        selectedCodes.push(clean);
-      }
-
-      pendingScannedCode = null;
-      document.getElementById('verifyCardBox').style.display = 'none';
-      document.getElementById('correctionPickerBox').style.display = 'none';
-      resetPreviewToLive();
-      syncPickedToInput();
-
-      if (selectedCodes.length === 13) {
-        stopCameraIfActive();
-        document.getElementById('solveBtn').click();
-      } else {
-        const qBox = document.getElementById('scanQualityBox');
-        qBox.style.display = 'block';
-        qBox.className = 'alert ok';
-        qBox.textContent = `Kartu ke-${selectedCodes.length} tersimpan (${formatCodeLabel(clean)}). Lanjut ke Kartu ke-${selectedCodes.length + 1} dari 13.`;
-      }
-    };
-
-    function buildSingleSlotDeckUI() {
-      const container = document.getElementById('singleSlotDeckContainer');
-      const usedSet = new Set(selectedCodes);
-      container.innerHTML = SUITS.map(suit => {
-        const isRed = suit === 'H' || suit === 'D';
-        const chipsHtml = RANK_ORDER_TAP.map(r => {
-          const code = `${r}${suit}`;
-          const disabled = usedSet.has(code);
-          return `<button type="button" class="chip ${isRed ? 'red-suit' : ''}" ${disabled ? 'disabled style="opacity:0.35;cursor:not-allowed;"' : `onclick="assignCardAndNext('${code}')"`}>${r}${SUIT_SYM[suit]}</button>`;
-        }).join('');
-        return `
-          <div class="suit-row">
-            <div class="suit-title">${SUIT_LABEL[suit]}</div>
-            <div class="chips-grid">${chipsHtml}</div>
-          </div>
-        `;
-      }).join('');
+    function syncPickedToInput() {
+      document.getElementById('hand13Input').value = selectedCodes.join(' ');
+      renderSelectedTray();
+      renderRankAndSuitButtons();
     }
 
-    document.getElementById('resetSequenceBtn').addEventListener('click', () => {
-      selectedCodes = [];
-      pendingScannedCode = null;
-      document.getElementById('verifyCardBox').style.display = 'none';
-      document.getElementById('correctionPickerBox').style.display = 'none';
-      document.getElementById('solverResults').innerHTML = '';
-      document.getElementById('solverStatus').style.display = 'none';
-      resetPreviewToLive();
-      syncPickedToInput();
-      const qBox = document.getElementById('scanQualityBox');
-      qBox.style.display = 'block';
-      qBox.className = 'alert warn';
-      qBox.textContent = 'Urutan direset ke Kartu ke-1 dari 13.';
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (pendingRank) {
+        pendingRank = null;
+        renderRankAndSuitButtons();
+        return;
+      }
+      if (selectedCodes.length > 0) {
+        selectedCodes.pop();
+        syncPickedToInput();
+      }
     });
 
-    document.getElementById('clearPickedBtn').addEventListener('click', () => {
-      document.getElementById('resetSequenceBtn').click();
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      selectedCodes = [];
+      pendingRank = null;
+      syncPickedToInput();
+      document.getElementById('solverResults').innerHTML = '';
+      document.getElementById('solverStatus').style.display = 'none';
     });
 
     document.getElementById('hand13Input').addEventListener('input', (e) => {
@@ -605,9 +524,11 @@
         }
       }
       selectedCodes = next;
+      pendingRank = null;
       syncPickedToInput();
     });
 
+    // --- EVALUATOR & SOLVER ---
     function getStraightHigh(ranksDesc) {
       const uniq = [...new Set(ranksDesc)];
       if (uniq.length !== 5) return null;
@@ -756,250 +677,6 @@
       return { validCount: validArrangements.length, picks };
     }
 
-    function analyzeImageQuality(ctx, width, height) {
-      const imgData = ctx.getImageData(0, 0, width, height);
-      const data = imgData.data;
-      const gray = new Float32Array(width * height);
-
-      let sumLuma = 0;
-      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-        const luma = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-        gray[p] = luma;
-        sumLuma += luma;
-      }
-      const avgBrightness = sumLuma / gray.length;
-
-      let lapSum = 0;
-      let lapSqSum = 0;
-      let count = 0;
-      for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-          const idx = y * width + x;
-          const lap =
-            -4 * gray[idx] +
-            gray[idx - 1] +
-            gray[idx + 1] +
-            gray[idx - width] +
-            gray[idx + width];
-          lapSum += lap;
-          lapSqSum += lap * lap;
-          count++;
-        }
-      }
-      const meanLap = lapSum / count;
-      const sharpnessVar = (lapSqSum / count) - (meanLap * meanLap);
-
-      const issues = [];
-      if (avgBrightness < 55) issues.push(`Cahaya terlalu gelap (${avgBrightness.toFixed(0)}/255)`);
-      if (avgBrightness > 225) issues.push(`Terlalu silau (${avgBrightness.toFixed(0)}/255)`);
-      if (sharpnessVar < 110) issues.push(`Kurang tajam/blur (fokus ${sharpnessVar.toFixed(0)})`);
-
-      return { ok: issues.length === 0, avgBrightness, sharpnessVar, issues };
-    }
-
-    // Potong area ringkas khusus pojok kiri atas kartu (sesuai kotak kuning di tengah bingkai)
-    function detectCornerRankFromCanvas(sourceCanvas) {
-      const w = sourceCanvas.width;
-      const h = sourceCanvas.height;
-      const srcCtx = sourceCanvas.getContext('2d');
-
-      const cropW = Math.max(44, Math.floor(w * 0.085));
-      const cropH = Math.max(54, Math.floor(h * 0.145));
-      const sx = Math.max(0, Math.floor(w * 0.445));
-      const sy = Math.max(0, Math.floor(h * 0.285));
-
-      const patch = srcCtx.getImageData(sx, sy, cropW, cropH);
-      const d = patch.data;
-      let redScore = 0;
-      let darkScore = 0;
-      for (let i = 0; i < d.length; i += 4) {
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        if (r - g > 35 && r - b > 35 && r > 90) redScore++;
-        else if (r < 95 && g < 95 && b < 95) darkScore++;
-      }
-
-      const suit = redScore > darkScore * 0.85 && redScore > 12 ? 'H' : 'S';
-
-      const cornerCanvas = document.createElement('canvas');
-      cornerCanvas.width = cropW * 3;
-      cornerCanvas.height = cropH * 3;
-      const cCtx = cornerCanvas.getContext('2d');
-      cCtx.imageSmoothingEnabled = true;
-      cCtx.drawImage(sourceCanvas, sx, sy, cropW, cropH, 0, 0, cornerCanvas.width, cornerCanvas.height);
-
-      const img = cCtx.getImageData(0, 0, cornerCanvas.width, cornerCanvas.height);
-      for (let i = 0; i < img.data.length; i += 4) {
-        const luma = 0.299 * img.data[i] + 0.587 * img.data[i + 1] + 0.114 * img.data[i + 2];
-        const v = luma < 150 ? 0 : 255;
-        img.data[i] = v;
-        img.data[i + 1] = v;
-        img.data[i + 2] = v;
-      }
-      cCtx.putImageData(img, 0, 0);
-
-      return { cornerCanvas, suit };
-    }
-
-    function resetPreviewToLive() {
-      const canvas = document.getElementById('captureCanvas');
-      const video = document.getElementById('videoFeed');
-      canvas.style.display = 'none';
-      if (mediaStream) {
-        video.style.display = 'block';
-      }
-      document.getElementById('cardGuideOverlay').style.display = 'flex';
-    }
-
-    function stopCameraIfActive() {
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(t => t.stop());
-        mediaStream = null;
-      }
-      resetPreviewToLive();
-      document.getElementById('captureCanvas').style.display = 'none';
-      document.getElementById('videoFeed').style.display = 'block';
-      document.getElementById('scanSingleBtn').disabled = true;
-      document.getElementById('stopCamBtn').disabled = true;
-    }
-
-    document.getElementById('startCamBtn').addEventListener('click', async () => {
-      if (selectedCodes.length >= 13) {
-        document.getElementById('resetSequenceBtn').click();
-      }
-      const qBox = document.getElementById('scanQualityBox');
-      qBox.style.display = 'block';
-      document.getElementById('verifyCardBox').style.display = 'none';
-      document.getElementById('correctionPickerBox').style.display = 'none';
-      resetPreviewToLive();
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        qBox.className = 'alert err';
-        qBox.textContent = 'Kamera tidak didukung di browser ini. Klik "Pilih Tap Kartu Ini" untuk memilih per kartu.';
-        return;
-      }
-
-      try {
-        if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
-        });
-        const video = document.getElementById('videoFeed');
-        video.srcObject = mediaStream;
-        await video.play();
-
-        document.getElementById('scanSingleBtn').disabled = false;
-        document.getElementById('stopCamBtn').disabled = false;
-
-        qBox.className = 'alert ok';
-        qBox.textContent = `Kamera siap untuk Kartu ke-${selectedCodes.length + 1} dari 13. Pasang angka pojok kartu di kotak kuning lalu klik "Scan Kartu Ini".`;
-      } catch (err) {
-        qBox.className = 'alert err';
-        qBox.textContent = 'Gagal membuka kamera: ' + err.message + '. Kamu bisa klik "Pilih Tap Kartu Ini".';
-      }
-    });
-
-    document.getElementById('scanSingleBtn').addEventListener('click', async () => {
-      const video = document.getElementById('videoFeed');
-      const canvas = document.getElementById('captureCanvas');
-      const qBox = document.getElementById('scanQualityBox');
-      const verifyBox = document.getElementById('verifyCardBox');
-      const pickerBox = document.getElementById('correctionPickerBox');
-
-      pickerBox.style.display = 'none';
-      verifyBox.style.display = 'none';
-
-      const w = video.videoWidth || 640;
-      const h = video.videoHeight || 480;
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(video, 0, 0, w, h);
-
-      video.style.display = 'none';
-      document.getElementById('cardGuideOverlay').style.display = 'none';
-      canvas.style.display = 'block';
-
-      const quality = analyzeImageQuality(ctx, w, h);
-      qBox.style.display = 'block';
-
-      if (!quality.ok) {
-        qBox.className = 'alert err';
-        qBox.textContent = 'Kualitas scan belum jelas: ' + quality.issues.join(', ') + '. Klik "Scan Ulang Kartu Ini" atau "Koreksi (Tap Pilihan)".';
-        verifyBox.style.display = 'block';
-        pendingScannedCode = null;
-        document.getElementById('detectedCardDisplay').className = 'detected-big';
-        document.getElementById('detectedCardDisplay').textContent = 'Belum terbaca jelas';
-        document.getElementById('confirmCardOkBtn').disabled = true;
-        return;
-      }
-
-      const { cornerCanvas, suit } = detectCornerRankFromCanvas(canvas);
-      let rank = 'A';
-
-      if (window.Tesseract) {
-        qBox.className = 'alert warn';
-        qBox.textContent = `Membaca angka pojok Kartu ke-${selectedCodes.length + 1}...`;
-        try {
-          const res = await window.Tesseract.recognize(cornerCanvas, 'eng', {
-            tessedit_char_whitelist: 'AKQJ1098765432',
-            tessedit_pageseg_mode: '10'
-          });
-          const rawText = (res.data && res.data.text ? res.data.text : '').toUpperCase();
-          const m = rawText.match(/(10|[AKQJ2-9])/);
-          if (m && m[0]) rank = m[0];
-        } catch (e) {
-          rank = 'A';
-        }
-      }
-
-      let candidate = `${rank}${suit}`;
-      if (selectedCodes.includes(candidate)) {
-        const alt = createFullDeck().map(c => c.code).find(c => !selectedCodes.includes(c));
-        if (alt) candidate = alt;
-      }
-
-      pendingScannedCode = candidate;
-      const isRed = candidate.endsWith('H') || candidate.endsWith('D');
-      const disp = document.getElementById('detectedCardDisplay');
-      disp.className = `detected-big ${isRed ? 'red-suit' : ''}`;
-      disp.textContent = formatCodeLabel(candidate);
-
-      qBox.className = 'alert ok';
-      qBox.textContent = `Scan selesai untuk Kartu ke-${selectedCodes.length + 1}. Tekan "Benar" atau "Koreksi".`;
-      document.getElementById('confirmCardOkBtn').disabled = false;
-      verifyBox.style.display = 'block';
-    });
-
-    document.getElementById('confirmCardOkBtn').addEventListener('click', () => {
-      if (!pendingScannedCode) return;
-      assignCardAndNext(pendingScannedCode);
-    });
-
-    document.getElementById('correctCardBtn').addEventListener('click', () => {
-      buildSingleSlotDeckUI();
-      document.getElementById('correctionPickerBox').style.display = 'block';
-    });
-
-    document.getElementById('rescanCardBtn').addEventListener('click', () => {
-      pendingScannedCode = null;
-      document.getElementById('verifyCardBox').style.display = 'none';
-      document.getElementById('correctionPickerBox').style.display = 'none';
-      resetPreviewToLive();
-      const qBox = document.getElementById('scanQualityBox');
-      qBox.style.display = 'block';
-      qBox.className = 'alert warn';
-      qBox.textContent = `Siap scan ulang Kartu ke-${selectedCodes.length + 1} dari 13.`;
-    });
-
-    document.getElementById('quickTapModeBtn').addEventListener('click', () => {
-      if (selectedCodes.length >= 13) return;
-      buildSingleSlotDeckUI();
-      document.getElementById('correctionPickerBox').style.display = 'block';
-    });
-
-    document.getElementById('stopCamBtn').addEventListener('click', stopCameraIfActive);
-
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -1011,6 +688,7 @@
 
     document.getElementById('random13Btn').addEventListener('click', () => {
       selectedCodes = shuffleDeck(createFullDeck()).slice(0, 13).map(c => c.code);
+      pendingRank = null;
       syncPickedToInput();
       document.getElementById('solveBtn').click();
     });
@@ -1070,6 +748,7 @@
       }
     });
 
+    // --- ROOM MULTI-HP ---
     function getCleanRoomCode() {
       return (document.getElementById('roomCodeInput').value || 'CAPSA-101').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     }
@@ -1164,7 +843,7 @@
       }
       if (!currentPickedArrangement) {
         statusEl.className = 'alert err';
-        statusEl.textContent = 'Cari rekomendasi susunan terlebih dahulu (klik "Cari Rekomendasi Susunan" atau "Acak 13 Kartu").';
+        statusEl.textContent = 'Cari rekomendasi susunan terlebih dahulu (klik "Cari Rekomendasi Susunan" atau "Acak 13").';
         return;
       }
 
@@ -1213,6 +892,7 @@
       await refreshRoomLoop();
     });
 
+    // --- KALKULATOR POIN ---
     function renderPlayerInputs(count, sampleData = null) {
       const wrap = document.getElementById('playersInputs');
       let html = '';
@@ -1368,8 +1048,7 @@
       }
     });
 
-    updateStepHeader();
-    buildSingleSlotDeckUI();
+    renderRankAndSuitButtons();
     renderSelectedTray();
     renderPlayerInputs(4);
   </script>
