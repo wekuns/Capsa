@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Solver & Kalkulator Skor</title>
+  <title>Capsa Susun Assistant - Tahap 3 (Multi-HP Room)</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -16,13 +16,15 @@
       --success-tx: #14532d;
       --danger-bg: #fee2e2;
       --danger-tx: #7f1d1d;
+      --warn-bg: #fef9c3;
+      --warn-tx: #713f12;
       --border: #e2e8f0;
     }
     * { box-sizing: border-box; }
     body {
       font-family: Arial, sans-serif;
       margin: 0 auto;
-      max-width: 820px;
+      max-width: 860px;
       padding: 16px;
       background: var(--bg);
       color: var(--text);
@@ -50,6 +52,7 @@
       margin-bottom: 16px;
       box-shadow: 0 2px 6px rgba(0,0,0,0.04);
     }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     label { display: block; font-weight: bold; margin: 10px 0 4px; font-size: 14px; }
     input, select {
       width: 100%;
@@ -108,6 +111,7 @@
     }
     .alert.ok { background: var(--success-bg); color: var(--success-tx); }
     .alert.err { background: var(--danger-bg); color: var(--danger-tx); }
+    .alert.warn { background: var(--warn-bg); color: var(--warn-tx); }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
     th { background: #f8fafc; }
@@ -115,17 +119,38 @@
   </style>
 </head>
 <body>
-  <h1>Capsa Susun Assistant (Tahap 2)</h1>
+  <h1>Capsa Susun Assistant (Tahap 3)</h1>
   <div class="sub">Aturan standar: <b>A tertinggi (14)</b>, <b>2 terendah (2)</b>, urutan wajib <b>Bawah &gt; Tengah &gt; Atas</b>.</div>
 
   <div class="tabs">
-    <button class="tab-btn active" data-tab="solverTab">1. Rekomendasi Susunan (13 Kartu)</button>
+    <button class="tab-btn active" data-tab="solverTab">1. Susunan &amp; Room Multi-HP</button>
     <button class="tab-btn" data-tab="scoreTab">2. Hitung Poin Ronde</button>
   </div>
 
-  <!-- TAB 1: SOLVER -->
+  <!-- TAB 1: SOLVER + ROOM MULTI-HP -->
   <div id="solverTab" class="panel active">
     <div class="box">
+      <h3 style="margin:0 0 8px;">Koneksi Room Multi-HP</h3>
+      <div class="grid-2">
+        <div>
+          <label>Kode Room</label>
+          <input id="roomCodeInput" value="CAPSA-101" placeholder="Contoh: CAPSA-101" />
+        </div>
+        <div>
+          <label>Nama Kamu di Room</label>
+          <input id="myNameInput" placeholder="Contoh: Budi" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="action" id="joinRoomBtn">Masuk / Pantau Room</button>
+        <button class="secondary" id="toggleShowdownBtn">Buka Semua Kartu (Showdown)</button>
+      </div>
+      <div id="roomStatus" class="alert warn">Belum terhubung ke Room. Isi Database URL Firebase di kode atau pakai mode lokal.</div>
+      <div id="roomPlayersList"></div>
+    </div>
+
+    <div class="box">
+      <h3 style="margin:0 0 8px;">13 Kartu &amp; Rekomendasi Susunan</h3>
       <label>Masukkan 13 Kartu Kamu (pisahkan spasi)</label>
       <input id="hand13Input" placeholder="Contoh: AS AD AH KS KH QS JH 10D 9C 8S 7H 4D 2C" />
       <small>Format: angka (2..10, J, Q, K, A) + jenis (S=Sekop, H=Hati, D=Wajik, C=Keriting).</small>
@@ -133,6 +158,7 @@
       <div class="btn-row">
         <button class="action" id="solveBtn">Cari Rekomendasi Susunan</button>
         <button class="secondary" id="random13Btn">Acak 13 Kartu</button>
+        <button class="action" id="sendToRoomBtn" style="background:#0f766e;">Kirim Susunan ke Room</button>
       </div>
 
       <div id="solverStatus" class="alert" style="display:none;"></div>
@@ -143,7 +169,7 @@
   <!-- TAB 2: KALKULATOR POIN -->
   <div id="scoreTab" class="panel">
     <div class="box">
-      <label>Jumlah Pemain</label>
+      <label>Jumlah Pemain (Mode Manual / Lokal)</label>
       <select id="playerCountSelect">
         <option value="2">2 Pemain</option>
         <option value="3">3 Pemain</option>
@@ -151,6 +177,7 @@
       </select>
 
       <div class="btn-row">
+        <button class="secondary" id="loadFromRoomBtn">Ambil Data dari Room Aktif</button>
         <button class="secondary" id="fillSampleRoundBtn">Isi Contoh Ronde</button>
         <button class="action" id="calcScoreBtn">Hitung Poin Ronde</button>
       </div>
@@ -161,6 +188,9 @@
   </div>
 
   <script>
+    // Ganti dengan Database URL Firebase Realtime Database milikmu
+    const FIREBASE_DB_URL = 'https://capsa-susun-room-default-rtdb.asia-southeast1.firebasedatabase.app';
+
     const RANK_VAL = {
       '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
       '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14
@@ -171,6 +201,14 @@
     };
     const SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
     const SUITS = ['S', 'H', 'D', 'C'];
+
+    let currentPickedArrangement = null;
+    let latestRoomData = null;
+    let pollTimer = null;
+
+    function isFirebaseConfigured() {
+      return FIREBASE_DB_URL && !FIREBASE_DB_URL.includes('PASTE_FIREBASE_DATABASE_URL');
+    }
 
     function createFullDeck() {
       const deck = [];
@@ -197,6 +235,7 @@
     }
 
     function formatCards(cards) {
+      if (!Array.isArray(cards)) return '';
       return cards.map(c => `${RANK_NAME[c.rank]}${SUIT_SYM[c.suit]}`).join(' ');
     }
 
@@ -208,6 +247,15 @@
         return 5;
       }
       return null;
+    }
+
+    // Skor berbasis bobot pangkat agar kategori kombinasi selalu mengalahkan kategori di bawahnya
+    function makeScore(cat, kickers) {
+      let s = cat * Math.pow(16, 5);
+      for (let i = 0; i < kickers.length; i++) {
+        s += kickers[i] * Math.pow(16, 4 - i);
+      }
+      return s;
     }
 
     function evalHand(cards) {
@@ -222,40 +270,41 @@
 
       if (cards.length === 3) {
         if (groups[0].cnt === 3) {
-          return { cat: 4, nama: `Tris ${RANK_NAME[groups[0].rank]}`, skor: 4e6 + groups[0].rank * 1e4 };
+          return { cat: 4, nama: `Tris ${RANK_NAME[groups[0].rank]}`, skor: makeScore(4, [groups[0].rank]) };
         }
         if (groups[0].cnt === 2) {
-          return { cat: 2, nama: `Pair ${RANK_NAME[groups[0].rank]}`, skor: 2e6 + groups[0].rank * 1e4 + groups[1].rank * 100 };
+          return { cat: 2, nama: `Pair ${RANK_NAME[groups[0].rank]}`, skor: makeScore(2, [groups[0].rank, groups[1].rank]) };
         }
-        return { cat: 1, nama: `High ${RANK_NAME[ranks[0]]}`, skor: 1e6 + ranks[0] * 1e4 + ranks[1] * 100 + ranks[2] };
+        return { cat: 1, nama: `High ${RANK_NAME[ranks[0]]}`, skor: makeScore(1, ranks) };
       }
 
       const isFlush = suits.every(s => s === suits[0]);
       const stHigh = getStraightHigh(ranks);
 
-      if (isFlush && stHigh === 14) return { cat: 10, nama: 'Royal Flush', skor: 10e6 + 14 };
-      if (isFlush && stHigh) return { cat: 9, nama: `Straight Flush (${RANK_NAME[stHigh]})`, skor: 9e6 + stHigh };
-      if (groups[0].cnt === 4) return { cat: 8, nama: `Four of a Kind (${RANK_NAME[groups[0].rank]})`, skor: 8e6 + groups[0].rank * 100 + groups[1].rank };
+      if (isFlush && stHigh === 14) return { cat: 10, nama: 'Royal Flush', skor: makeScore(10, [14]) };
+      if (isFlush && stHigh) return { cat: 9, nama: `Straight Flush (${RANK_NAME[stHigh]})`, skor: makeScore(9, [stHigh]) };
+      if (groups[0].cnt === 4) return { cat: 8, nama: `Four of a Kind (${RANK_NAME[groups[0].rank]})`, skor: makeScore(8, [groups[0].rank, groups[1].rank]) };
       if (groups[0].cnt === 3 && groups[1].cnt === 2) {
-        return { cat: 7, nama: `Full House (${RANK_NAME[groups[0].rank]} / ${RANK_NAME[groups[1].rank]})`, skor: 7e6 + groups[0].rank * 100 + groups[1].rank };
+        return { cat: 7, nama: `Full House (${RANK_NAME[groups[0].rank]} / ${RANK_NAME[groups[1].rank]})`, skor: makeScore(7, [groups[0].rank, groups[1].rank]) };
       }
-      if (isFlush) return { cat: 6, nama: `Flush (${RANK_NAME[ranks[0]]})`, skor: 6e6 + ranks[0] * 1e4 + ranks[1] * 1e3 + ranks[2] * 100 + ranks[3] * 10 + ranks[4] };
-      if (stHigh) return { cat: 5, nama: `Straight (${RANK_NAME[stHigh]})`, skor: 5e6 + stHigh };
+      if (isFlush) return { cat: 6, nama: `Flush (${RANK_NAME[ranks[0]]})`, skor: makeScore(6, ranks) };
+      if (stHigh) return { cat: 5, nama: `Straight (${RANK_NAME[stHigh]})`, skor: makeScore(5, [stHigh]) };
       if (groups[0].cnt === 3) {
-        return { cat: 4, nama: `Tris ${RANK_NAME[groups[0].rank]}`, skor: 4e6 + groups[0].rank * 1e4 + groups[1].rank * 100 + groups[2].rank };
+        const k = groups.slice(1).map(g => g.rank);
+        return { cat: 4, nama: `Tris ${RANK_NAME[groups[0].rank]}`, skor: makeScore(4, [groups[0].rank, ...k]) };
       }
       if (groups[0].cnt === 2 && groups[1].cnt === 2) {
         const hi = Math.max(groups[0].rank, groups[1].rank);
         const lo = Math.min(groups[0].rank, groups[1].rank);
-        return { cat: 3, nama: `Two Pair (${RANK_NAME[hi]} & ${RANK_NAME[lo]})`, skor: 3e6 + hi * 1e4 + lo * 100 + groups[2].rank };
+        return { cat: 3, nama: `Two Pair (${RANK_NAME[hi]} & ${RANK_NAME[lo]})`, skor: makeScore(3, [hi, lo, groups[2].rank]) };
       }
       if (groups[0].cnt === 2) {
-        return { cat: 2, nama: `Pair ${RANK_NAME[groups[0].rank]}`, skor: 2e6 + groups[0].rank * 1e4 + groups[1].rank * 1e3 + groups[2].rank * 100 + groups[3].rank };
+        const k = groups.slice(1).map(g => g.rank);
+        return { cat: 2, nama: `Pair ${RANK_NAME[groups[0].rank]}`, skor: makeScore(2, [groups[0].rank, ...k]) };
       }
-      return { cat: 1, nama: `High ${RANK_NAME[ranks[0]]}`, skor: 1e6 + ranks[0] * 1e4 + ranks[1] * 1e3 + ranks[2] * 100 + ranks[3] * 10 + ranks[4] };
+      return { cat: 1, nama: `High ${RANK_NAME[ranks[0]]}`, skor: makeScore(1, ranks) };
     }
 
-    // Generator kombinasi indeks
     function getCombinations(arr, k) {
       const res = [];
       function helper(start, path) {
@@ -273,7 +322,6 @@
       return res;
     }
 
-    // Cari susunan terbaik dari 13 kartu
     function solve13Cards(cards13) {
       const idxAll = [0,1,2,3,4,5,6,7,8,9,10,11,12];
       const botCombos = getCombinations(idxAll, 5);
@@ -300,20 +348,23 @@
 
           if (evalMid.skor <= evalTop.skor) continue;
 
-          // Skor heuristic: bobot seimbang antar baris bawah, tengah, dan atas
-          const totalScore = evalBot.skor * 1.15 + evalMid.skor * 1.35 + evalTop.skor * 1.5;
+          // Skala kategori (1..10) agar bobot antar baris seimbang dan tidak didominasi kicker kecil
+          const rankWeight =
+            evalBot.cat * 1.2 +
+            evalMid.cat * 1.5 +
+            evalTop.cat * 1.8 +
+            (evalBot.skor + evalMid.skor + evalTop.skor) / 1e8;
 
           validArrangements.push({
             top, middle, bottom,
             evalTop, evalMid, evalBot,
-            totalScore
+            rankWeight
           });
         }
       }
 
-      validArrangements.sort((a, b) => b.totalScore - a.totalScore);
+      validArrangements.sort((a, b) => b.rankWeight - a.rankWeight);
 
-      // Ambil variasi terbaik (terkuat seimbang, terkuat baris tengah, terkuat baris atas)
       const picks = [];
       if (validArrangements.length > 0) {
         picks.push({ label: 'Rekomendasi #1 (Seimbang & Terkuat)', item: validArrangements[0] });
@@ -335,10 +386,7 @@
         }
       }
 
-      return {
-        validCount: validArrangements.length,
-        picks
-      };
+      return { validCount: validArrangements.length, picks };
     }
 
     // --- UI TAB SWITCH ---
@@ -362,11 +410,20 @@
       document.getElementById('solveBtn').click();
     });
 
+    window.pilihSusunan = function(idx) {
+      if (!window._lastPicks || !window._lastPicks[idx]) return;
+      currentPickedArrangement = window._lastPicks[idx].item;
+      const statusEl = document.getElementById('solverStatus');
+      statusEl.className = 'alert ok';
+      statusEl.textContent = `Susunan "${window._lastPicks[idx].label}" dipilih. Klik "Kirim Susunan ke Room" untuk menyimpannya.`;
+    };
+
     document.getElementById('solveBtn').addEventListener('click', () => {
       const statusEl = document.getElementById('solverStatus');
       const resEl = document.getElementById('solverResults');
       statusEl.style.display = 'block';
       resEl.innerHTML = '';
+      currentPickedArrangement = null;
 
       try {
         const cards = parseCardList(document.getElementById('hand13Input').value);
@@ -385,15 +442,21 @@
           return;
         }
 
-        statusEl.className = 'alert ok';
-        statusEl.textContent = `Ditemukan ${result.validCount.toLocaleString()} susunan valid. Berikut rekomendasi terbaiknya:`;
+        window._lastPicks = result.picks;
+        currentPickedArrangement = result.picks[0].item;
 
-        resEl.innerHTML = result.picks.map(p => `
+        statusEl.className = 'alert ok';
+        statusEl.textContent = `Ditemukan ${result.validCount.toLocaleString()} susunan valid. Rekomendasi #1 otomatis dipilih.`;
+
+        resEl.innerHTML = result.picks.map((p, i) => `
           <div class="rec-card">
             <div class="rec-title">${p.label}</div>
             <div class="row-line"><b>Atas (3):</b> ${formatCards(p.item.top)} <span class="badge">${p.item.evalTop.nama}</span></div>
             <div class="row-line"><b>Tengah (5):</b> ${formatCards(p.item.middle)} <span class="badge">${p.item.evalMid.nama}</span></div>
             <div class="row-line"><b>Bawah (5):</b> ${formatCards(p.item.bottom)} <span class="badge">${p.item.evalBot.nama}</span></div>
+            <div class="btn-row">
+              <button class="secondary" onclick="pilihSusunan(${i})">Pakai Susunan Ini</button>
+            </div>
           </div>
         `).join('');
       } catch (err) {
@@ -402,7 +465,151 @@
       }
     });
 
-    // --- UI KALKULATOR POIN ---
+    // --- ROOM MULTI-HP (FIREBASE REST API) ---
+    function getCleanRoomCode() {
+      return (document.getElementById('roomCodeInput').value || 'CAPSA-101').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    }
+
+    function getCleanPlayerKey(name) {
+      return name.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_') || 'pemain';
+    }
+
+    async function fetchRoomData(roomCode) {
+      const url = `${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}.json`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Gagal membaca data Room dari Firebase.');
+      return await res.json();
+    }
+
+    function renderRoomUI(data) {
+      latestRoomData = data;
+      const listEl = document.getElementById('roomPlayersList');
+      if (!data || !data.players) {
+        listEl.innerHTML = '<div class="alert warn">Belum ada pemain yang mengirim susunan di Room ini.</div>';
+        return;
+      }
+
+      const showdown = Boolean(data.showdown);
+      const playersArr = Object.values(data.players);
+
+      listEl.innerHTML = `
+        <div class="alert ${showdown ? 'ok' : 'warn'}">
+          Status Room: <b>${showdown ? 'SHOWDOWN (Kartu Terbuka)' : 'MENUNGGU PEMAIN (Kartu Privat)'}</b> | Pemain siap: <b>${playersArr.length}</b>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Pemain</th>
+              <th>Status Susunan</th>
+              <th>Detail Kartu (Saat Showdown)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${playersArr.map(pl => `
+              <tr>
+                <td><b>${pl.name}</b></td>
+                <td>${pl.fouled ? '<span style="color:#b91c1c;font-weight:bold;">FOULED</span>' : 'Siap'}</td>
+                <td>${showdown
+                  ? `Atas: ${pl.topText} | Tengah: ${pl.midText} | Bawah: ${pl.botText}`
+                  : '<i>Disembunyikan sampai Showdown</i>'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function refreshRoomLoop() {
+      if (!isFirebaseConfigured()) return;
+      const roomCode = getCleanRoomCode();
+      try {
+        const data = await fetchRoomData(roomCode);
+        renderRoomUI(data);
+      } catch (e) {
+        // Abaikan error sementara saat polling
+      }
+    }
+
+    document.getElementById('joinRoomBtn').addEventListener('click', async () => {
+      const statusEl = document.getElementById('roomStatus');
+      const roomCode = getCleanRoomCode();
+      if (!isFirebaseConfigured()) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = 'FIREBASE_DB_URL belum diisi di kode. Isi dulu URL Realtime Database Firebase kamu.';
+        return;
+      }
+      statusEl.className = 'alert ok';
+      statusEl.textContent = `Terhubung ke Room: ${roomCode}. Memantau status pemain...`;
+      await refreshRoomLoop();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(refreshRoomLoop, 2500);
+    });
+
+    document.getElementById('sendToRoomBtn').addEventListener('click', async () => {
+      const statusEl = document.getElementById('roomStatus');
+      if (!isFirebaseConfigured()) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = 'FIREBASE_DB_URL belum diisi di kode.';
+        return;
+      }
+      const playerName = document.getElementById('myNameInput').value.trim();
+      if (!playerName) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = 'Isi dulu "Nama Kamu di Room" sebelum mengirim susunan.';
+        return;
+      }
+      if (!currentPickedArrangement) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = 'Cari rekomendasi susunan terlebih dahulu (klik "Cari Rekomendasi Susunan" atau "Acak 13 Kartu").';
+        return;
+      }
+
+      const roomCode = getCleanRoomCode();
+      const playerKey = getCleanPlayerKey(playerName);
+      const arr = currentPickedArrangement;
+
+      const payload = {
+        name: playerName,
+        top: arr.top,
+        middle: arr.middle,
+        bottom: arr.bottom,
+        topText: arr.top.map(c => c.code).join(' '),
+        midText: arr.middle.map(c => c.code).join(' '),
+        botText: arr.bottom.map(c => c.code).join(' '),
+        fouled: !(arr.evalBot.skor > arr.evalMid.skor && arr.evalMid.skor > arr.evalTop.skor),
+        updatedAt: Date.now()
+      };
+
+      const url = `${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/players/${encodeURIComponent(playerKey)}.json`;
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        statusEl.className = 'alert ok';
+        statusEl.textContent = `Susunan ${playerName} berhasil dikirim ke Room ${roomCode}!`;
+        await refreshRoomLoop();
+      } else {
+        statusEl.className = 'alert err';
+        statusEl.textContent = 'Gagal mengirim susunan ke Room.';
+      }
+    });
+
+    document.getElementById('toggleShowdownBtn').addEventListener('click', async () => {
+      if (!isFirebaseConfigured()) return;
+      const roomCode = getCleanRoomCode();
+      const nextState = !(latestRoomData && latestRoomData.showdown);
+      await fetch(`${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/showdown.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextState)
+      });
+      await refreshRoomLoop();
+    });
+
+    // --- KALKULATOR POIN ---
     function renderPlayerInputs(count, sampleData = null) {
       const wrap = document.getElementById('playersInputs');
       let html = '';
@@ -431,11 +638,35 @@
       renderPlayerInputs(Number(e.target.value));
     });
 
+    document.getElementById('loadFromRoomBtn').addEventListener('click', async () => {
+      const out = document.getElementById('scoreOutput');
+      if (!isFirebaseConfigured()) {
+        out.innerHTML = '<div class="alert err">FIREBASE_DB_URL belum diisi.</div>';
+        return;
+      }
+      const roomCode = getCleanRoomCode();
+      const data = await fetchRoomData(roomCode);
+      const list = data && data.players ? Object.values(data.players) : [];
+      if (list.length < 2) {
+        out.innerHTML = '<div class="alert warn">Minimal butuh 2 pemain di Room untuk memuat data ronde.</div>';
+        return;
+      }
+      const count = Math.min(list.length, 4);
+      document.getElementById('playerCountSelect').value = String(count);
+      renderPlayerInputs(count, list.slice(0, count).map(p => ({
+        name: p.name,
+        top: p.topText,
+        mid: p.midText,
+        bot: p.botText
+      })));
+      out.innerHTML = `<div class="alert ok">Data ${count} pemain dari Room ${roomCode} berhasil dimuat. Klik "Hitung Poin Ronde".</div>`;
+    });
+
     document.getElementById('fillSampleRoundBtn').addEventListener('click', () => {
       document.getElementById('playerCountSelect').value = '3';
       renderPlayerInputs(3, [
         { name: 'Pemain 1', top: 'AS AD 7C', mid: 'KH JH 8H 5H 2H', bot: '9S 9H 9D 4C 4D' },
-        { name: 'Pemain 2', top: 'KS KD 4S', mid: '10S 10H 10D 6C 6D', bot: 'AS KS QS JS 2S' }, // Fouled: Tengah > Bawah
+        { name: 'Pemain 2', top: 'KS KD 4S', mid: '10S 10H 10D 6C 6D', bot: 'AS KS QS JS 2S' },
         { name: 'Pemain 3', top: 'QH QD 9S', mid: '7S 7H 7D 3C 3D', bot: 'AC KC QC JC 10C' }
       ]);
     });
@@ -472,14 +703,12 @@
           players.push({ name: names[i], eTop, eMid, eBot, fouled, poin: 0, scoopCount: 0 });
         }
 
-        // Hitung head-to-head antar pasangan pemain (1 poin/baris, scoop x2)
         for (let i = 0; i < n; i++) {
           for (let j = i + 1; j < n; j++) {
             const A = players[i];
             const B = players[j];
 
             if (A.fouled && B.fouled) continue;
-
             if (A.fouled && !B.fouled) {
               B.poin += 6;
               A.poin -= 6;
@@ -496,7 +725,6 @@
             const rBot = compareRow(A.eBot, B.eBot);
 
             let netA = rTop + rMid + rBot;
-            // Cek scoop (menang 3 baris sekaligus)
             if (rTop === 1 && rMid === 1 && rBot === 1) {
               netA = 6;
               A.scoopCount += 1;
@@ -537,7 +765,6 @@
       }
     });
 
-    // Inisialisasi awal
     renderPlayerInputs(4);
   </script>
 </body>
