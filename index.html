@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tap 2 Langkah &amp; Kartu Visual</title>
+  <title>Capsa Susun Assistant - Tap 2 Langkah &amp; Kartu Asli 1 Baris</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -25,7 +25,7 @@
       font-family: Arial, sans-serif;
       margin: 0 auto;
       max-width: 900px;
-      padding: 16px;
+      padding: 14px;
       background: var(--bg);
       color: var(--text);
     }
@@ -48,7 +48,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px;
+      padding: 14px;
       margin-bottom: 16px;
       box-shadow: 0 2px 6px rgba(0,0,0,0.04);
     }
@@ -195,7 +195,7 @@
       border: 1px solid #bfdbfe;
       background: #eff6ff;
       border-radius: 12px;
-      padding: 14px;
+      padding: 12px;
       margin-top: 12px;
     }
     .rec-title { font-weight: bold; color: #1e3a8a; margin-bottom: 10px; font-size: 15px; }
@@ -203,7 +203,7 @@
       background: #ffffff;
       border: 1px solid #dbeafe;
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 8px;
       margin-bottom: 8px;
     }
     .board-row:last-child { margin-bottom: 0; }
@@ -217,15 +217,22 @@
       font-weight: bold;
       color: #334155;
     }
+    /* Paksa 1 baris lurus (tidak turun ke baris kedua) */
     .visual-hand {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
+      flex-wrap: nowrap;
+      gap: 5px;
+      align-items: stretch;
+      width: 100%;
+    }
+    .visual-hand.hand-3 {
+      max-width: 215px;
     }
     .playing-card {
-      width: 44px;
-      height: 60px;
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 68px;
+      height: 82px;
       background: #ffffff;
       border: 1.5px solid #cbd5e1;
       border-radius: 7px;
@@ -233,7 +240,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 4px 5px;
+      padding: 3px 4px;
       color: #0f172a;
       user-select: none;
     }
@@ -241,21 +248,33 @@
       color: #dc2626;
       border-color: #fecaca;
     }
-    .pc-top {
-      font-size: 12px;
+    .pc-corner {
+      font-size: 10px;
       font-weight: bold;
-      line-height: 1;
+      line-height: 1.05;
+      white-space: nowrap;
     }
-    .pc-center {
-      font-size: 18px;
-      line-height: 1;
-      text-align: center;
+    .pc-corner.bottom-c {
+      text-align: right;
+      transform: rotate(180deg);
     }
-    .pc-bottom {
+    .pc-pip-area {
+      position: relative;
+      flex: 1;
+      margin: 1px 0;
+      width: 100%;
+    }
+    .pip-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
       font-size: 10px;
       line-height: 1;
-      text-align: right;
-      opacity: 0.75;
+    }
+    .pip-item.court-pip {
+      font-size: 20px;
+    }
+    .pip-item.inv {
+      transform: translate(-50%, -50%) rotate(180deg);
     }
     .badge {
       display: inline-block;
@@ -265,6 +284,7 @@
       color: #1e40af;
       font-weight: bold;
       font-size: 12px;
+      white-space: nowrap;
     }
     .alert {
       margin-top: 12px;
@@ -390,6 +410,41 @@
     const SUIT_NAME_ID = { S: 'Sekop', H: 'Hati', D: 'Wajik', C: 'Keriting' };
     const SUITS = ['S', 'H', 'D', 'C'];
 
+    // Koordinat pip (x%, y%, terbalik?) menyerupai tata letak kartu remi asli
+    const PIP_COORDS = {
+      2: [[50, 22, false], [50, 78, true]],
+      3: [[50, 20, false], [50, 50, false], [50, 80, true]],
+      4: [[28, 22, false], [72, 22, false], [28, 78, true], [72, 78, true]],
+      5: [[28, 22, false], [72, 22, false], [50, 50, false], [28, 78, true], [72, 78, true]],
+      6: [
+        [28, 20, false], [72, 20, false],
+        [28, 50, false], [72, 50, false],
+        [28, 80, true], [72, 80, true]
+      ],
+      7: [
+        [28, 20, false], [72, 20, false], [50, 35, false],
+        [28, 50, false], [72, 50, false],
+        [28, 80, true], [72, 80, true]
+      ],
+      8: [
+        [28, 20, false], [72, 20, false], [50, 35, false],
+        [28, 50, false], [72, 50, false], [50, 65, true],
+        [28, 80, true], [72, 80, true]
+      ],
+      9: [
+        [28, 16, false], [72, 16, false],
+        [28, 38, false], [72, 38, false], [50, 50, false],
+        [28, 62, true], [72, 62, true],
+        [28, 84, true], [72, 84, true]
+      ],
+      10: [
+        [28, 16, false], [72, 16, false], [50, 27, false],
+        [28, 38, false], [72, 38, false],
+        [28, 62, true], [72, 62, true], [50, 73, true],
+        [28, 84, true], [72, 84, true]
+      ]
+    };
+
     let currentPickedArrangement = null;
     let latestRoomData = null;
     let pollTimer = null;
@@ -439,6 +494,15 @@
       return `${rankStr}${SUIT_SYM[suit] || suit}`;
     }
 
+    function renderPipsHtml(rank, sym) {
+      if (PIP_COORDS[rank]) {
+        return PIP_COORDS[rank].map(([x, y, inv]) =>
+          `<span class="pip-item ${inv ? 'inv' : ''}" style="left:${x}%;top:${y}%;">${sym}</span>`
+        ).join('');
+      }
+      return `<span class="pip-item court-pip" style="left:50%;top:50%;">${sym}</span>`;
+    }
+
     function renderVisualCards(cards) {
       if (!Array.isArray(cards)) return '';
       return cards.map(c => {
@@ -447,9 +511,9 @@
         const isRed = c.suit === 'H' || c.suit === 'D';
         return `
           <div class="playing-card ${isRed ? 'red-suit' : ''}">
-            <div class="pc-top">${rankStr}${sym}</div>
-            <div class="pc-center">${sym}</div>
-            <div class="pc-bottom">${rankStr}</div>
+            <div class="pc-corner">${rankStr}${sym}</div>
+            <div class="pc-pip-area">${renderPipsHtml(c.rank, sym)}</div>
+            <div class="pc-corner bottom-c">${rankStr}${sym}</div>
           </div>
         `;
       }).join('');
@@ -807,7 +871,7 @@
                 <span>Atas (3)</span>
                 <span class="badge">${p.item.evalTop.nama}</span>
               </div>
-              <div class="visual-hand">${renderVisualCards(p.item.top)}</div>
+              <div class="visual-hand hand-3">${renderVisualCards(p.item.top)}</div>
             </div>
 
             <div class="board-row">
