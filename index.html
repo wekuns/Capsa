@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tahap 4 (Kamera &amp; Tap-Tap Kartu)</title>
+  <title>Capsa Susun Assistant - Tahap 4 (Scan ke Tap Kartu)</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -170,20 +171,9 @@
       color: #fff;
       border-color: #b91c1c;
     }
-    .suit-row {
-      margin-top: 10px;
-    }
-    .suit-title {
-      font-size: 13px;
-      font-weight: bold;
-      margin-bottom: 6px;
-      color: var(--muted);
-    }
-    .chips-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .suit-row { margin-top: 10px; }
+    .suit-title { font-size: 13px; font-weight: bold; margin-bottom: 6px; color: var(--muted); }
+    .chips-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .rec-card {
       border: 1px solid #bfdbfe;
       background: #eff6ff;
@@ -228,7 +218,7 @@
     <button class="tab-btn" data-tab="scoreTab">2. Hitung Poin Ronde</button>
   </div>
 
-  <!-- TAB 1: KAMERA + TAP-TAP + SOLVER + ROOM MULTI-HP -->
+  <!-- TAB 1: KAMERA + SCAN KE TAP + SOLVER + ROOM MULTI-HP -->
   <div id="solverTab" class="panel active">
     <div class="box">
       <h3 style="margin:0 0 8px;">Koneksi Room Multi-HP</h3>
@@ -289,14 +279,15 @@
 
       <div id="scanQualityBox" class="alert warn" style="display:none;"></div>
       <div id="scanGuardActions" class="btn-row" style="display:none;">
-        <button class="action" id="confirmScanBtn">Konfirmasi &amp; Tap 13 Kartu</button>
+        <button class="action" id="scanToTapBtn">Scan Otomatis ke Tap Kartu</button>
+        <button class="secondary" id="confirmScanBtn">Kosongkan &amp; Tap Manual</button>
         <button class="danger-btn" id="forceRescanBtn">Wajib Scan Ulang</button>
       </div>
     </div>
 
     <div class="box">
       <h3 style="margin:0 0 8px;">Pilih Cepat Kartu (Tap-Tap 13 Kartu)</h3>
-      <small>Tap kartu di bawah untuk memilih/membatalkan (maksimal 13 kartu, otomatis anti-kembar). Tap chip di baki terpilih untuk melepasnya.</small>
+      <small>Tap kartu di bawah untuk memilih/membatalkan (maksimal 13 kartu, otomatis anti-kembar). Tap chip yang salah baca untuk menggantinya.</small>
 
       <div style="margin-top:8px;font-weight:bold;font-size:13px;">
         Kartu Terpilih: <span id="pickedCountLabel">0 / 13</span>
@@ -312,7 +303,7 @@
 
       <div id="tapDeckContainer"></div>
 
-      <label style="margin-top:14px;">13 Kartu Aktif (otomatis terisi saat tap, atau bisa diedit manual)</label>
+      <label style="margin-top:14px;">13 Kartu Aktif (otomatis sinkron dengan tap kartu)</label>
       <input id="hand13Input" placeholder="Contoh: 10D 5S 9S KS 5C 4H QD 2H 9H 8C 4S 4C 6H" />
 
       <div class="btn-row">
@@ -657,6 +648,7 @@
       return { validCount: validArrangements.length, picks };
     }
 
+    // --- KAMERA + KUALITAS + DETEKSI AWAL ANGKA & JENIS KE TAP ---
     function analyzeImageQuality(ctx, width, height) {
       const imgData = ctx.getImageData(0, 0, width, height);
       const data = imgData.data;
@@ -703,6 +695,77 @@
       };
     }
 
+    // Potong 13 zona kipas atas pada canvas untuk deteksi warna merah/gelap & OCR rank
+    function extractFanSlotCandidates(sourceCanvas) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const srcCtx = sourceCanvas.getContext('2d');
+
+      // 13 titik tengah kipas (normalisasi 0..1)
+      const slots = [
+        { x: 0.16, y: 0.56 }, { x: 0.21, y: 0.49 }, { x: 0.26, y: 0.43 },
+        { x: 0.31, y: 0.38 }, { x: 0.36, y: 0.34 }, { x: 0.42, y: 0.31 },
+        { x: 0.50, y: 0.30 }, { x: 0.58, y: 0.31 }, { x: 0.64, y: 0.34 },
+        { x: 0.69, y: 0.38 }, { x: 0.74, y: 0.43 }, { x: 0.79, y: 0.49 },
+        { x: 0.84, y: 0.56 }
+      ];
+
+      const stripCanvas = document.createElement('canvas');
+      const boxW = Math.max(48, Math.floor(w * 0.08));
+      const boxH = Math.max(64, Math.floor(h * 0.14));
+      stripCanvas.width = boxW * slots.length;
+      stripCanvas.height = boxH;
+      const sCtx = stripCanvas.getContext('2d');
+      sCtx.fillStyle = '#ffffff';
+      sCtx.fillRect(0, 0, stripCanvas.width, stripCanvas.height);
+
+      const slotSuits = [];
+      slots.forEach((pt, idx) => {
+        const cx = Math.floor(pt.x * w);
+        const cy = Math.floor(pt.y * h);
+        const sx = Math.max(0, Math.min(w - boxW, cx - Math.floor(boxW / 2)));
+        const sy = Math.max(0, Math.min(h - boxH, cy - Math.floor(boxH / 2)));
+
+        const patch = srcCtx.getImageData(sx, sy, boxW, boxH);
+        const d = patch.data;
+        let redScore = 0;
+        let darkScore = 0;
+
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (r - g > 35 && r - b > 35 && r > 90) {
+            redScore++;
+          } else if (r < 95 && g < 95 && b < 95) {
+            darkScore++;
+          }
+        }
+
+        // Tebakan jenis: merah -> H/D, gelap -> S/C
+        let suit = 'S';
+        if (redScore > darkScore * 0.85 && redScore > 25) {
+          suit = (idx % 2 === 0) ? 'H' : 'D';
+        } else {
+          suit = (idx % 2 === 0) ? 'S' : 'C';
+        }
+        slotSuits.push(suit);
+
+        // Salin ke strip kontras tinggi untuk OCR angka
+        const destX = idx * boxW;
+        sCtx.drawImage(sourceCanvas, sx, sy, boxW, boxH, destX, 0, boxW, boxH);
+        const pOut = sCtx.getImageData(destX, 0, boxW, boxH);
+        for (let i = 0; i < pOut.data.length; i += 4) {
+          const luma = 0.299 * pOut.data[i] + 0.587 * pOut.data[i + 1] + 0.114 * pOut.data[i + 2];
+          const val = luma < 145 ? 0 : 255;
+          pOut.data[i] = val;
+          pOut.data[i + 1] = val;
+          pOut.data[i + 2] = val;
+        }
+        sCtx.putImageData(pOut, destX, 0);
+      });
+
+      return { stripCanvas, slotSuits };
+    }
+
     function resetScanGuardUI() {
       scanPassedGuard = false;
       document.getElementById('scanGuardActions').style.display = 'none';
@@ -744,7 +807,7 @@
         qBox.textContent = 'Kamera aktif. Posisikan 13 kartu di dalam bingkai kipas lalu klik "Ambil & Cek Kualitas Scan".';
       } catch (err) {
         qBox.className = 'alert err';
-        qBox.textContent = 'Gagal membuka kamera: ' + err.message + '. Kamu tetap bisa memilih 13 kartu lewat panel Tap-Tap di bawah.';
+        qBox.textContent = 'Gagal membuka kamera: ' + err.message + '. Kamu tetap bisa tap 13 kartu di panel bawah.';
       }
     });
 
@@ -776,14 +839,69 @@
           'SCAN-ULANG GUARD AKTIF: Kualitas gambar belum memadai!\n' +
           '• ' + quality.issues.join('\n• ') + '\n\n' +
           'Klik "Wajib Scan Ulang" lalu perbaiki posisi/cahaya kartu di bingkai kipas.';
-        document.getElementById('confirmScanBtn').disabled = true;
+        document.getElementById('scanToTapBtn').disabled = true;
       } else {
         scanPassedGuard = true;
         qBox.className = 'alert ok';
         qBox.textContent =
-          `Kualitas gambar LOLOS cek awal (Fokus: ${quality.sharpnessVar.toFixed(0)}, Cahaya: ${quality.avgBrightness.toFixed(0)}/255).\n` +
-          'Klik "Konfirmasi & Tap 13 Kartu" untuk mereset pilihan lalu tap 13 kartu di panel bawah.';
-        document.getElementById('confirmScanBtn').disabled = false;
+          `Kualitas gambar LOLOS (Fokus: ${quality.sharpnessVar.toFixed(0)}, Cahaya: ${quality.avgBrightness.toFixed(0)}/255).\n` +
+          'Klik "Scan Otomatis ke Tap Kartu" untuk mengisi kartu terbaca ke baki tap, lalu koreksi manual dengan tap jika ada yang meleset.';
+        document.getElementById('scanToTapBtn').disabled = false;
+      }
+    });
+
+    document.getElementById('scanToTapBtn').addEventListener('click', async () => {
+      if (!scanPassedGuard) {
+        triggerRescan();
+        return;
+      }
+      const qBox = document.getElementById('scanQualityBox');
+      const canvas = document.getElementById('captureCanvas');
+
+      selectedCodes = [];
+      syncPickedToInput();
+
+      const { stripCanvas, slotSuits } = extractFanSlotCandidates(canvas);
+      let detectedRanks = [];
+
+      if (window.Tesseract) {
+        qBox.className = 'alert warn';
+        qBox.textContent = 'Membaca angka & warna jenis kartu ke baki tap...';
+        try {
+          const res = await window.Tesseract.recognize(stripCanvas, 'eng', {
+            tessedit_char_whitelist: 'AKQJ1098765432'
+          });
+          const rawText = (res.data && res.data.text ? res.data.text : '').toUpperCase();
+          detectedRanks = rawText.match(/\b(10|[AKQJ2-9])\b/g) || [];
+        } catch (e) {
+          detectedRanks = [];
+        }
+      }
+
+      // Isi ke baki tap dengan jenis sesuai warna piksel (merah -> H/D, gelap -> S/C), anti-kembar
+      const uniqueRanks = [...new Set(detectedRanks)];
+      uniqueRanks.forEach((rank, idx) => {
+        if (selectedCodes.length >= 13) return;
+        const preferredSuit = slotSuits[idx % slotSuits.length] || 'S';
+        const fallbackSuits = [preferredSuit, ...SUITS.filter(s => s !== preferredSuit)];
+        for (const s of fallbackSuits) {
+          const code = `${rank}${s}`;
+          if (!selectedCodes.includes(code)) {
+            selectedCodes.push(code);
+            break;
+          }
+        }
+      });
+
+      syncPickedToInput();
+      qBox.className = 'alert ok';
+      qBox.textContent =
+        `Terisi otomatis ke baki tap: ${selectedCodes.length}/13 kartu (${selectedCodes.map(formatCodeLabel).join(' ') || 'kosong'}).\n` +
+        'Tap kartu yang salah baca untuk melepasnya, lalu tap kartu yang benar hingga genap 13 kartu.';
+      document.getElementById('tapDeckContainer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      if (selectedCodes.length === 13) {
+        document.getElementById('solveBtn').click();
       }
     });
 
@@ -807,11 +925,9 @@
       syncPickedToInput();
       document.getElementById('solverResults').innerHTML = '';
       document.getElementById('solverStatus').style.display = 'none';
-
       const qBox = document.getElementById('scanQualityBox');
       qBox.className = 'alert ok';
-      qBox.textContent =
-        'Baki kartu siap (0/13). Tap 13 kartu yang terlihat di foto pada panel Tap-Tap di bawah—begitu genap 13 kartu, rekomendasi otomatis muncul.';
+      qBox.textContent = 'Baki dikosongkan (0/13). Silakan tap 13 kartu langsung pada panel di bawah.';
       document.getElementById('tapDeckContainer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
 
