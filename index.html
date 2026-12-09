@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tap 2 Langkah</title>
+  <title>Capsa Susun Assistant - Tap 2 Langkah &amp; Kartu Visual</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -194,12 +194,69 @@
     .rec-card {
       border: 1px solid #bfdbfe;
       background: #eff6ff;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 14px;
       margin-top: 12px;
     }
-    .rec-title { font-weight: bold; color: #1e3a8a; margin-bottom: 8px; font-size: 15px; }
-    .row-line { margin: 4px 0; font-size: 14px; }
+    .rec-title { font-weight: bold; color: #1e3a8a; margin-bottom: 10px; font-size: 15px; }
+    .board-row {
+      background: #ffffff;
+      border: 1px solid #dbeafe;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    .board-row:last-child { margin-bottom: 0; }
+    .board-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #334155;
+    }
+    .visual-hand {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .playing-card {
+      width: 44px;
+      height: 60px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 7px;
+      box-shadow: 0 2px 3px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 5px;
+      color: #0f172a;
+      user-select: none;
+    }
+    .playing-card.red-suit {
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+    .pc-top {
+      font-size: 12px;
+      font-weight: bold;
+      line-height: 1;
+    }
+    .pc-center {
+      font-size: 18px;
+      line-height: 1;
+      text-align: center;
+    }
+    .pc-bottom {
+      font-size: 10px;
+      line-height: 1;
+      text-align: right;
+      opacity: 0.75;
+    }
     .badge {
       display: inline-block;
       padding: 2px 8px;
@@ -208,7 +265,6 @@
       color: #1e40af;
       font-weight: bold;
       font-size: 12px;
-      margin-left: 6px;
     }
     .alert {
       margin-top: 12px;
@@ -270,7 +326,7 @@
         </div>
       </div>
 
-      <div class="picker-label">Langkah 1: Pilih Angka</div>
+      <div class="picker-label">Langkah 1: Pilih Angka (kecil ke besar: 2 → A)</div>
       <div class="rank-grid" id="rankGrid"></div>
 
       <div class="picker-label" id="suitStepLabel">Langkah 2: Pilih Jenis (tap angka dulu)</div>
@@ -329,7 +385,7 @@
       2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9',
       10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A'
     };
-    const RANK_ORDER_TAP = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
+    const RANK_ORDER_TAP = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
     const SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
     const SUIT_NAME_ID = { S: 'Sekop', H: 'Hati', D: 'Wajik', C: 'Keriting' };
     const SUITS = ['S', 'H', 'D', 'C'];
@@ -383,9 +439,20 @@
       return `${rankStr}${SUIT_SYM[suit] || suit}`;
     }
 
-    function formatCards(cards) {
+    function renderVisualCards(cards) {
       if (!Array.isArray(cards)) return '';
-      return cards.map(c => `${RANK_NAME[c.rank]}${SUIT_SYM[c.suit]}`).join(' ');
+      return cards.map(c => {
+        const rankStr = RANK_NAME[c.rank];
+        const sym = SUIT_SYM[c.suit];
+        const isRed = c.suit === 'H' || c.suit === 'D';
+        return `
+          <div class="playing-card ${isRed ? 'red-suit' : ''}">
+            <div class="pc-top">${rankStr}${sym}</div>
+            <div class="pc-center">${sym}</div>
+            <div class="pc-bottom">${rankStr}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderRankAndSuitButtons() {
@@ -734,9 +801,31 @@
         resEl.innerHTML = result.picks.map((p, i) => `
           <div class="rec-card">
             <div class="rec-title">${p.label}</div>
-            <div class="row-line"><b>Atas (3):</b> ${formatCards(p.item.top)} <span class="badge">${p.item.evalTop.nama}</span></div>
-            <div class="row-line"><b>Tengah (5):</b> ${formatCards(p.item.middle)} <span class="badge">${p.item.evalMid.nama}</span></div>
-            <div class="row-line"><b>Bawah (5):</b> ${formatCards(p.item.bottom)} <span class="badge">${p.item.evalBot.nama}</span></div>
+
+            <div class="board-row">
+              <div class="board-row-head">
+                <span>Atas (3)</span>
+                <span class="badge">${p.item.evalTop.nama}</span>
+              </div>
+              <div class="visual-hand">${renderVisualCards(p.item.top)}</div>
+            </div>
+
+            <div class="board-row">
+              <div class="board-row-head">
+                <span>Tengah (5)</span>
+                <span class="badge">${p.item.evalMid.nama}</span>
+              </div>
+              <div class="visual-hand">${renderVisualCards(p.item.middle)}</div>
+            </div>
+
+            <div class="board-row">
+              <div class="board-row-head">
+                <span>Bawah (5)</span>
+                <span class="badge">${p.item.evalBot.nama}</span>
+              </div>
+              <div class="visual-hand">${renderVisualCards(p.item.bottom)}</div>
+            </div>
+
             <div class="btn-row">
               <button class="secondary" onclick="pilihSusunan(${i})">Pakai Susunan Ini</button>
             </div>
