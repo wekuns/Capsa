@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tahap 4 (Scan Beruntun 1..13)</title>
+  <title>Capsa Susun Assistant - Tahap 4 (Scan Beruntun Pojok Kartu)</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -130,7 +130,7 @@
     .camera-stage {
       position: relative;
       width: 100%;
-      max-width: 460px;
+      max-width: 440px;
       margin: 10px auto 0;
       border-radius: 12px;
       overflow: hidden;
@@ -149,24 +149,45 @@
       inset: 0;
       pointer-events: none;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
     }
     .single-card-box {
-      width: 118px;
-      height: 164px;
-      border: 2.5px dashed #60a5fa;
-      background: rgba(37, 99, 235, 0.12);
+      position: relative;
+      width: 112px;
+      height: 128px;
+      border: 2px dashed rgba(147, 197, 253, 0.85);
+      background: rgba(15, 23, 42, 0.14);
       border-radius: 10px;
-      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.28);
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.34);
+    }
+    .corner-target-box {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: 42px;
+      height: 54px;
+      border: 2.5px solid #facc15;
+      background: rgba(250, 204, 21, 0.16);
+      border-radius: 6px;
+    }
+    .corner-tag {
+      position: absolute;
+      top: 64px;
+      left: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fde047;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 5px;
+      border-radius: 4px;
     }
     .fan-caption {
       position: absolute;
       bottom: 8px;
       left: 8px;
       right: 8px;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.82);
       color: #f8fafc;
       font-size: 12px;
       padding: 6px 10px;
@@ -305,14 +326,17 @@
           <button type="button" class="secondary" id="resetSequenceBtn">Mulai Ulang dari Kartu 1</button>
         </div>
       </div>
-      <small>Arahkan 1 kartu ke kotak panduan saat kartu dibagikan, lalu konfirmasi <b>Benar</b> atau tekan <b>Koreksi</b> untuk memilih lewat tap.</small>
+      <small>Arahkan 1 kartu ke bingkai dan letakkan angka pojok kiri atas di kotak kuning, lalu tekan <b>Benar</b> atau <b>Koreksi</b>.</small>
 
       <div class="camera-stage" id="cameraStage">
         <video id="videoFeed" autoplay playsinline muted></video>
         <canvas id="captureCanvas" class="preview-img" style="display:none;"></canvas>
         <div class="single-card-overlay" id="cardGuideOverlay">
-          <div class="single-card-box"></div>
-          <div class="fan-caption" id="guideCaption">Posisikan 1 kartu (terutama angka &amp; jenisnya) di dalam kotak tengah</div>
+          <div class="single-card-box">
+            <div class="corner-target-box"></div>
+            <div class="corner-tag">ANGKA</div>
+          </div>
+          <div class="fan-caption" id="guideCaption">Letakkan angka pojok kiri atas kartu di kotak kuning</div>
         </div>
       </div>
 
@@ -325,7 +349,6 @@
 
       <div id="scanQualityBox" class="alert warn" style="display:none;"></div>
 
-      <!-- Hasil scan kartu aktif -> Benar / Koreksi -->
       <div id="verifyCardBox" class="verify-box" style="display:none;">
         <div><b>Hasil Scan <span id="verifySlotLabel">Kartu ke-1</span>:</b></div>
         <div id="detectedCardDisplay" class="detected-big">-</div>
@@ -336,7 +359,6 @@
         </div>
       </div>
 
-      <!-- Tap pilihan saat koreksi / pilih tap langsung (otomatis lanjut ke kartu berikutnya setelah dipilih) -->
       <div id="correctionPickerBox" class="correction-picker" style="display:none;">
         <div><b>Tap Kartu yang Benar untuk <span id="pickerSlotLabel">Kartu ke-1</span>:</b> <small>(otomatis lanjut ke kartu berikutnya)</small></div>
         <div id="singleSlotDeckContainer"></div>
@@ -345,7 +367,7 @@
 
     <div class="box">
       <h3 style="margin:0 0 8px;">Baki 13 Kartu Terkumpul</h3>
-      <small>Tap kartu di baki untuk melepasnya jika ada yang ingin diganti, atau tap chip di bawah untuk melengkapi.</small>
+      <small>Tap kartu di baki untuk melepasnya jika ada yang ingin diganti, atau tap chip untuk melengkapi.</small>
 
       <div style="margin-top:8px;font-weight:bold;font-size:13px;">
         Terkumpul: <span id="pickedCountLabel">0 / 13</span>
@@ -414,7 +436,7 @@
     let pollTimer = null;
     let mediaStream = null;
     let selectedCodes = [];
-    let currentSlotIndex = 0; // 0..12 -> Kartu ke-1..13
+    let currentSlotIndex = 0;
     let pendingScannedCode = null;
 
     function isFirebaseConfigured() {
@@ -501,7 +523,6 @@
       syncPickedToInput();
     };
 
-    // Simpan kartu untuk slot aktif lalu otomatis lanjut ke kartu berikutnya
     window.assignCardAndNext = function(code) {
       const clean = code.trim().toUpperCase();
       if (selectedCodes.includes(clean)) {
@@ -587,7 +608,6 @@
       syncPickedToInput();
     });
 
-    // --- EVALUATOR & SOLVER ---
     function getStraightHigh(ranksDesc) {
       const uniq = [...new Set(ranksDesc)];
       if (uniq.length !== 5) return null;
@@ -736,7 +756,6 @@
       return { validCount: validArrangements.length, picks };
     }
 
-    // --- KAMERA & SCAN 1 KARTU ---
     function analyzeImageQuality(ctx, width, height) {
       const imgData = ctx.getImageData(0, 0, width, height);
       const data = imgData.data;
@@ -778,15 +797,16 @@
       return { ok: issues.length === 0, avgBrightness, sharpnessVar, issues };
     }
 
-    function detectSingleCardFromCanvas(sourceCanvas) {
+    // Potong area ringkas khusus pojok kiri atas kartu (sesuai kotak kuning di tengah bingkai)
+    function detectCornerRankFromCanvas(sourceCanvas) {
       const w = sourceCanvas.width;
       const h = sourceCanvas.height;
       const srcCtx = sourceCanvas.getContext('2d');
 
-      const cropW = Math.max(80, Math.floor(w * 0.28));
-      const cropH = Math.max(100, Math.floor(h * 0.45));
-      const sx = Math.max(0, Math.floor((w - cropW) / 2));
-      const sy = Math.max(0, Math.floor((h - cropH) / 2));
+      const cropW = Math.max(44, Math.floor(w * 0.085));
+      const cropH = Math.max(54, Math.floor(h * 0.145));
+      const sx = Math.max(0, Math.floor(w * 0.445));
+      const sy = Math.max(0, Math.floor(h * 0.285));
 
       const patch = srcCtx.getImageData(sx, sy, cropW, cropH);
       const d = patch.data;
@@ -798,24 +818,26 @@
         else if (r < 95 && g < 95 && b < 95) darkScore++;
       }
 
-      const suit = redScore > darkScore * 0.85 && redScore > 30 ? 'H' : 'S';
+      const suit = redScore > darkScore * 0.85 && redScore > 12 ? 'H' : 'S';
 
-      const miniCanvas = document.createElement('canvas');
-      miniCanvas.width = cropW * 2;
-      miniCanvas.height = cropH * 2;
-      const mCtx = miniCanvas.getContext('2d');
-      mCtx.drawImage(sourceCanvas, sx, sy, cropW, cropH, 0, 0, miniCanvas.width, miniCanvas.height);
-      const img = mCtx.getImageData(0, 0, miniCanvas.width, miniCanvas.height);
+      const cornerCanvas = document.createElement('canvas');
+      cornerCanvas.width = cropW * 3;
+      cornerCanvas.height = cropH * 3;
+      const cCtx = cornerCanvas.getContext('2d');
+      cCtx.imageSmoothingEnabled = true;
+      cCtx.drawImage(sourceCanvas, sx, sy, cropW, cropH, 0, 0, cornerCanvas.width, cornerCanvas.height);
+
+      const img = cCtx.getImageData(0, 0, cornerCanvas.width, cornerCanvas.height);
       for (let i = 0; i < img.data.length; i += 4) {
         const luma = 0.299 * img.data[i] + 0.587 * img.data[i + 1] + 0.114 * img.data[i + 2];
-        const v = luma < 145 ? 0 : 255;
+        const v = luma < 150 ? 0 : 255;
         img.data[i] = v;
         img.data[i + 1] = v;
         img.data[i + 2] = v;
       }
-      mCtx.putImageData(img, 0, 0);
+      cCtx.putImageData(img, 0, 0);
 
-      return { miniCanvas, suit };
+      return { cornerCanvas, suit };
     }
 
     function resetPreviewToLive() {
@@ -870,7 +892,7 @@
         document.getElementById('stopCamBtn').disabled = false;
 
         qBox.className = 'alert ok';
-        qBox.textContent = `Kamera siap untuk Kartu ke-${selectedCodes.length + 1} dari 13. Arahkan 1 kartu ke kotak lalu klik "Scan Kartu Ini".`;
+        qBox.textContent = `Kamera siap untuk Kartu ke-${selectedCodes.length + 1} dari 13. Pasang angka pojok kartu di kotak kuning lalu klik "Scan Kartu Ini".`;
       } catch (err) {
         qBox.className = 'alert err';
         qBox.textContent = 'Gagal membuka kamera: ' + err.message + '. Kamu bisa klik "Pilih Tap Kartu Ini".';
@@ -912,25 +934,25 @@
         return;
       }
 
-      const { miniCanvas, suit } = detectSingleCardFromCanvas(canvas);
+      const { cornerCanvas, suit } = detectCornerRankFromCanvas(canvas);
       let rank = 'A';
 
       if (window.Tesseract) {
         qBox.className = 'alert warn';
-        qBox.textContent = `Membaca Kartu ke-${selectedCodes.length + 1}...`;
+        qBox.textContent = `Membaca angka pojok Kartu ke-${selectedCodes.length + 1}...`;
         try {
-          const res = await window.Tesseract.recognize(miniCanvas, 'eng', {
-            tessedit_char_whitelist: 'AKQJ1098765432'
+          const res = await window.Tesseract.recognize(cornerCanvas, 'eng', {
+            tessedit_char_whitelist: 'AKQJ1098765432',
+            tessedit_pageseg_mode: '10'
           });
           const rawText = (res.data && res.data.text ? res.data.text : '').toUpperCase();
-          const m = rawText.match(/\b(10|[AKQJ2-9])\b/);
+          const m = rawText.match(/(10|[AKQJ2-9])/);
           if (m && m[0]) rank = m[0];
         } catch (e) {
           rank = 'A';
         }
       }
 
-      // Hindari duplikasi otomatis bila kartu sudah ada di baki
       let candidate = `${rank}${suit}`;
       if (selectedCodes.includes(candidate)) {
         const alt = createFullDeck().map(c => c.code).find(c => !selectedCodes.includes(c));
@@ -978,7 +1000,6 @@
 
     document.getElementById('stopCamBtn').addEventListener('click', stopCameraIfActive);
 
-    // --- TABS & SOLVER ---
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -1049,7 +1070,6 @@
       }
     });
 
-    // --- ROOM MULTI-HP ---
     function getCleanRoomCode() {
       return (document.getElementById('roomCodeInput').value || 'CAPSA-101').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     }
@@ -1193,7 +1213,6 @@
       await refreshRoomLoop();
     });
 
-    // --- KALKULATOR POIN ---
     function renderPlayerInputs(count, sampleData = null) {
       const wrap = document.getElementById('playersInputs');
       let html = '';
