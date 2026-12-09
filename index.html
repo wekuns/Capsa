@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tahap 4 (Scan ke Tap Kartu)</title>
+  <title>Capsa Susun Assistant - Tahap 4 (Scan Horizontal &amp; Tap-Tap Kartu)</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -97,7 +97,7 @@
     .camera-stage {
       position: relative;
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       margin: 12px auto 0;
       border-radius: 12px;
       overflow: hidden;
@@ -120,15 +120,15 @@
       justify-content: center;
     }
     .fan-svg {
-      width: 92%;
-      height: 82%;
+      width: 94%;
+      height: 78%;
     }
     .fan-caption {
       position: absolute;
       bottom: 8px;
       left: 8px;
       right: 8px;
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.75);
       color: #f8fafc;
       font-size: 12px;
       padding: 6px 10px;
@@ -218,7 +218,7 @@
     <button class="tab-btn" data-tab="scoreTab">2. Hitung Poin Ronde</button>
   </div>
 
-  <!-- TAB 1: KAMERA + SCAN KE TAP + SOLVER + ROOM MULTI-HP -->
+  <!-- TAB 1: KAMERA + SCAN HORIZONTAL + TAP-TAP + SOLVER + ROOM MULTI-HP -->
   <div id="solverTab" class="panel active">
     <div class="box">
       <h3 style="margin:0 0 8px;">Koneksi Room Multi-HP</h3>
@@ -241,40 +241,44 @@
     </div>
 
     <div class="box">
-      <h3 style="margin:0 0 8px;">Scan Kartu Kamera (Bingkai Kipas 13 Kartu)</h3>
-      <small>Sejajarkan 13 kartu di dalam garis bingkai kipas dengan cahaya terang dan fokus tajam.</small>
-
-      <div class="btn-row">
-        <button class="action" id="startCamBtn">Buka Kamera HP</button>
-        <button class="action" id="captureBtn" style="background:#0f766e;" disabled>Ambil &amp; Cek Kualitas Scan</button>
-        <button class="danger-btn" id="rescanBtn" disabled>Scan Ulang</button>
-        <button class="secondary" id="stopCamBtn" disabled>Tutup Kamera</button>
-      </div>
+      <h3 style="margin:0 0 8px;">Scan Kartu Kamera (Susunan Sejajar Horizontal 13 Kartu)</h3>
+      <small>Susun 13 kartu sejajar horizontal dari kiri ke kanan di dalam garis bingkai dengan cahaya terang dan fokus tajam.</small>
 
       <div class="camera-stage" id="cameraStage">
         <video id="videoFeed" autoplay playsinline muted></video>
         <canvas id="captureCanvas" class="preview-img" style="display:none;"></canvas>
         <div class="fan-overlay" id="fanOverlay">
-          <svg class="fan-svg" viewBox="0 0 400 240" aria-hidden="true">
+          <svg class="fan-svg" viewBox="0 0 520 220" aria-hidden="true">
+            <!-- Garis bantu horizontal sejajar -->
+            <line x1="20" y1="68" x2="500" y2="68" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="6 4" />
+            <line x1="20" y1="162" x2="500" y2="162" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="6 4" />
+            <!-- 13 slot panduan sejajar horizontal kiri ke kanan -->
             <g fill="rgba(37, 99, 235, 0.14)" stroke="#60a5fa" stroke-width="2" stroke-dasharray="5 3">
-              <rect x="30" y="110" width="34" height="52" rx="4" transform="rotate(-36 47 136)" />
-              <rect x="48" y="88" width="34" height="52" rx="4" transform="rotate(-30 65 114)" />
-              <rect x="68" y="69" width="34" height="52" rx="4" transform="rotate(-24 85 95)" />
-              <rect x="90" y="54" width="34" height="52" rx="4" transform="rotate(-18 107 80)" />
-              <rect x="114" y="42" width="34" height="52" rx="4" transform="rotate(-12 131 68)" />
-              <rect x="139" y="34" width="34" height="52" rx="4" transform="rotate(-6 156 60)" />
-              <rect x="183" y="30" width="34" height="52" rx="4" />
-              <rect x="227" y="34" width="34" height="52" rx="4" transform="rotate(6 244 60)" />
-              <rect x="252" y="42" width="34" height="52" rx="4" transform="rotate(12 269 68)" />
-              <rect x="276" y="54" width="34" height="52" rx="4" transform="rotate(18 293 80)" />
-              <rect x="298" y="69" width="34" height="52" rx="4" transform="rotate(24 315 95)" />
-              <rect x="318" y="88" width="34" height="52" rx="4" transform="rotate(30 335 114)" />
-              <rect x="336" y="110" width="34" height="52" rx="4" transform="rotate(36 353 136)" />
+              <rect x="24" y="68" width="32" height="94" rx="4" />
+              <rect x="62" y="68" width="32" height="94" rx="4" />
+              <rect x="100" y="68" width="32" height="94" rx="4" />
+              <rect x="138" y="68" width="32" height="94" rx="4" />
+              <rect x="176" y="68" width="32" height="94" rx="4" />
+              <rect x="214" y="68" width="32" height="94" rx="4" />
+              <rect x="252" y="68" width="32" height="94" rx="4" />
+              <rect x="290" y="68" width="32" height="94" rx="4" />
+              <rect x="328" y="68" width="32" height="94" rx="4" />
+              <rect x="366" y="68" width="32" height="94" rx="4" />
+              <rect x="404" y="68" width="32" height="94" rx="4" />
+              <rect x="442" y="68" width="32" height="94" rx="4" />
+              <rect x="480" y="68" width="24" height="94" rx="4" />
             </g>
-            <path d="M 40 205 Q 200 155 360 205" fill="none" stroke="#93c5fd" stroke-width="2" stroke-dasharray="4 4" />
           </svg>
-          <div class="fan-caption" id="fanCaption">Bingkai Kipas 13 Kartu — pastikan semua sudut kartu terlihat jelas</div>
+          <div class="fan-caption" id="fanCaption">Bingkai Horizontal 13 Kartu — jajarkan sudut atas kartu di garis mendatar</div>
         </div>
+      </div>
+
+      <!-- Tombol kamera diletakkan di bawah kotak kamera agar mudah dijangkau di HP -->
+      <div class="btn-row">
+        <button class="action" id="startCamBtn">Buka Kamera HP</button>
+        <button class="action" id="captureBtn" style="background:#0f766e;" disabled>Ambil &amp; Cek Kualitas Scan</button>
+        <button class="danger-btn" id="rescanBtn" disabled>Scan Ulang</button>
+        <button class="secondary" id="stopCamBtn" disabled>Tutup Kamera</button>
       </div>
 
       <div id="scanQualityBox" class="alert warn" style="display:none;"></div>
@@ -648,7 +652,6 @@
       return { validCount: validArrangements.length, picks };
     }
 
-    // --- KAMERA + KUALITAS + DETEKSI AWAL ANGKA & JENIS KE TAP ---
     function analyzeImageQuality(ctx, width, height) {
       const imgData = ctx.getImageData(0, 0, width, height);
       const data = imgData.data;
@@ -695,34 +698,29 @@
       };
     }
 
-    // Potong 13 zona kipas atas pada canvas untuk deteksi warna merah/gelap & OCR rank
-    function extractFanSlotCandidates(sourceCanvas) {
+    // Potong 13 zona sejajar horizontal (kiri ke kanan) pada jalur tengah-atas kartu
+    function extractHorizontalSlotCandidates(sourceCanvas) {
       const w = sourceCanvas.width;
       const h = sourceCanvas.height;
       const srcCtx = sourceCanvas.getContext('2d');
 
-      // 13 titik tengah kipas (normalisasi 0..1)
-      const slots = [
-        { x: 0.16, y: 0.56 }, { x: 0.21, y: 0.49 }, { x: 0.26, y: 0.43 },
-        { x: 0.31, y: 0.38 }, { x: 0.36, y: 0.34 }, { x: 0.42, y: 0.31 },
-        { x: 0.50, y: 0.30 }, { x: 0.58, y: 0.31 }, { x: 0.64, y: 0.34 },
-        { x: 0.69, y: 0.38 }, { x: 0.74, y: 0.43 }, { x: 0.79, y: 0.49 },
-        { x: 0.84, y: 0.56 }
-      ];
-
+      const numSlots = 13;
       const stripCanvas = document.createElement('canvas');
-      const boxW = Math.max(48, Math.floor(w * 0.08));
-      const boxH = Math.max(64, Math.floor(h * 0.14));
-      stripCanvas.width = boxW * slots.length;
+      const boxW = Math.max(44, Math.floor((w * 0.86) / numSlots));
+      const boxH = Math.max(64, Math.floor(h * 0.24));
+      stripCanvas.width = boxW * numSlots;
       stripCanvas.height = boxH;
       const sCtx = stripCanvas.getContext('2d');
       sCtx.fillStyle = '#ffffff';
       sCtx.fillRect(0, 0, stripCanvas.width, stripCanvas.height);
 
       const slotSuits = [];
-      slots.forEach((pt, idx) => {
-        const cx = Math.floor(pt.x * w);
-        const cy = Math.floor(pt.y * h);
+      const startX = Math.floor(w * 0.07);
+      const spanW = Math.floor(w * 0.86);
+      const cy = Math.floor(h * 0.45);
+
+      for (let idx = 0; idx < numSlots; idx++) {
+        const cx = startX + Math.floor(((idx + 0.5) * spanW) / numSlots);
         const sx = Math.max(0, Math.min(w - boxW, cx - Math.floor(boxW / 2)));
         const sy = Math.max(0, Math.min(h - boxH, cy - Math.floor(boxH / 2)));
 
@@ -740,7 +738,6 @@
           }
         }
 
-        // Tebakan jenis: merah -> H/D, gelap -> S/C
         let suit = 'S';
         if (redScore > darkScore * 0.85 && redScore > 25) {
           suit = (idx % 2 === 0) ? 'H' : 'D';
@@ -749,7 +746,6 @@
         }
         slotSuits.push(suit);
 
-        // Salin ke strip kontras tinggi untuk OCR angka
         const destX = idx * boxW;
         sCtx.drawImage(sourceCanvas, sx, sy, boxW, boxH, destX, 0, boxW, boxH);
         const pOut = sCtx.getImageData(destX, 0, boxW, boxH);
@@ -761,7 +757,7 @@
           pOut.data[i + 2] = val;
         }
         sCtx.putImageData(pOut, destX, 0);
-      });
+      }
 
       return { stripCanvas, slotSuits };
     }
@@ -804,7 +800,7 @@
         document.getElementById('stopCamBtn').disabled = false;
 
         qBox.className = 'alert ok';
-        qBox.textContent = 'Kamera aktif. Posisikan 13 kartu di dalam bingkai kipas lalu klik "Ambil & Cek Kualitas Scan".';
+        qBox.textContent = 'Kamera aktif. Susun 13 kartu sejajar horizontal di dalam bingkai lalu klik "Ambil & Cek Kualitas Scan".';
       } catch (err) {
         qBox.className = 'alert err';
         qBox.textContent = 'Gagal membuka kamera: ' + err.message + '. Kamu tetap bisa tap 13 kartu di panel bawah.';
@@ -838,7 +834,7 @@
         qBox.textContent =
           'SCAN-ULANG GUARD AKTIF: Kualitas gambar belum memadai!\n' +
           '• ' + quality.issues.join('\n• ') + '\n\n' +
-          'Klik "Wajib Scan Ulang" lalu perbaiki posisi/cahaya kartu di bingkai kipas.';
+          'Klik "Wajib Scan Ulang" lalu perbaiki posisi/cahaya kartu di bingkai horizontal.';
         document.getElementById('scanToTapBtn').disabled = true;
       } else {
         scanPassedGuard = true;
@@ -861,12 +857,12 @@
       selectedCodes = [];
       syncPickedToInput();
 
-      const { stripCanvas, slotSuits } = extractFanSlotCandidates(canvas);
+      const { stripCanvas, slotSuits } = extractHorizontalSlotCandidates(canvas);
       let detectedRanks = [];
 
       if (window.Tesseract) {
         qBox.className = 'alert warn';
-        qBox.textContent = 'Membaca angka & warna jenis kartu ke baki tap...';
+        qBox.textContent = 'Membaca angka & warna jenis kartu sejajar horizontal ke baki tap...';
         try {
           const res = await window.Tesseract.recognize(stripCanvas, 'eng', {
             tessedit_char_whitelist: 'AKQJ1098765432'
@@ -878,7 +874,6 @@
         }
       }
 
-      // Isi ke baki tap dengan jenis sesuai warna piksel (merah -> H/D, gelap -> S/C), anti-kembar
       const uniqueRanks = [...new Set(detectedRanks)];
       uniqueRanks.forEach((rank, idx) => {
         if (selectedCodes.length >= 13) return;
@@ -910,7 +905,7 @@
       const qBox = document.getElementById('scanQualityBox');
       qBox.style.display = 'block';
       qBox.className = 'alert warn';
-      qBox.textContent = 'Mode Scan Ulang aktif. Rapikan 13 kartu pada bingkai kipas, lalu klik "Ambil & Cek Kualitas Scan".';
+      qBox.textContent = 'Mode Scan Ulang aktif. Rapikan 13 kartu sejajar horizontal pada bingkai, lalu klik "Ambil & Cek Kualitas Scan".';
     }
 
     document.getElementById('rescanBtn').addEventListener('click', triggerRescan);
