@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tahap 4 (Kamera, OCR &amp; Tap-Tap Kartu)</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <title>Capsa Susun Assistant - Tahap 4 (Kamera &amp; Tap-Tap Kartu)</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -229,7 +228,7 @@
     <button class="tab-btn" data-tab="scoreTab">2. Hitung Poin Ronde</button>
   </div>
 
-  <!-- TAB 1: KAMERA + OCR + TAP-TAP + SOLVER + ROOM MULTI-HP -->
+  <!-- TAB 1: KAMERA + TAP-TAP + SOLVER + ROOM MULTI-HP -->
   <div id="solverTab" class="panel active">
     <div class="box">
       <h3 style="margin:0 0 8px;">Koneksi Room Multi-HP</h3>
@@ -290,8 +289,7 @@
 
       <div id="scanQualityBox" class="alert warn" style="display:none;"></div>
       <div id="scanGuardActions" class="btn-row" style="display:none;">
-        <button class="action" id="confirmScanBtn">Konfirmasi &amp; Gunakan 13 Kartu</button>
-        <button class="secondary" id="ocrScanBtn">Baca Otomatis Sudut Kartu (OCR)</button>
+        <button class="action" id="confirmScanBtn">Konfirmasi &amp; Tap 13 Kartu</button>
         <button class="danger-btn" id="forceRescanBtn">Wajib Scan Ulang</button>
       </div>
     </div>
@@ -314,8 +312,8 @@
 
       <div id="tapDeckContainer"></div>
 
-      <label style="margin-top:14px;">13 Kartu Aktif (bisa di-tap atau diedit manual, pisahkan spasi)</label>
-      <input id="hand13Input" placeholder="Contoh: 8C 4S 4C 6H 9H 2H 10D 5S 9S KS 5C 4D JD" />
+      <label style="margin-top:14px;">13 Kartu Aktif (otomatis terisi saat tap, atau bisa diedit manual)</label>
+      <input id="hand13Input" placeholder="Contoh: 10D 5S 9S KS 5C 4H QD 2H 9H 8C 4S 4C 6H" />
 
       <div class="btn-row">
         <button class="action" id="solveBtn">Cari Rekomendasi Susunan</button>
@@ -419,7 +417,6 @@
       return cards.map(c => `${RANK_NAME[c.rank]}${SUIT_SYM[c.suit]}`).join(' ');
     }
 
-    // --- TAP-TAP 52 KARTU ---
     function syncPickedToInput() {
       document.getElementById('hand13Input').value = selectedCodes.join(' ');
       renderSelectedTray();
@@ -464,6 +461,9 @@
         selectedCodes.push(clean);
       }
       syncPickedToInput();
+      if (selectedCodes.length === 13) {
+        document.getElementById('solveBtn').click();
+      }
     };
 
     function buildTapDeckUI() {
@@ -486,6 +486,8 @@
     document.getElementById('clearPickedBtn').addEventListener('click', () => {
       selectedCodes = [];
       syncPickedToInput();
+      document.getElementById('solverResults').innerHTML = '';
+      document.getElementById('solverStatus').style.display = 'none';
     });
 
     document.getElementById('hand13Input').addEventListener('input', (e) => {
@@ -507,7 +509,6 @@
       updateTapDeckStyles();
     });
 
-    // --- EVALUATOR & SOLVER ---
     function getStraightHigh(ranksDesc) {
       const uniq = [...new Set(ranksDesc)];
       if (uniq.length !== 5) return null;
@@ -656,7 +657,6 @@
       return { validCount: validArrangements.length, picks };
     }
 
-    // --- KAMERA & SCAN QUALITY CHECK + SCAN-ULANG GUARD + OCR ---
     function analyzeImageQuality(ctx, width, height) {
       const imgData = ctx.getImageData(0, 0, width, height);
       const data = imgData.data;
@@ -777,65 +777,13 @@
           '• ' + quality.issues.join('\n• ') + '\n\n' +
           'Klik "Wajib Scan Ulang" lalu perbaiki posisi/cahaya kartu di bingkai kipas.';
         document.getElementById('confirmScanBtn').disabled = true;
-        document.getElementById('ocrScanBtn').disabled = true;
       } else {
         scanPassedGuard = true;
         qBox.className = 'alert ok';
         qBox.textContent =
           `Kualitas gambar LOLOS cek awal (Fokus: ${quality.sharpnessVar.toFixed(0)}, Cahaya: ${quality.avgBrightness.toFixed(0)}/255).\n` +
-          'Klik "Baca Otomatis Sudut Kartu (OCR)" untuk mencoba membaca angka kartu, atau langsung tap-tap kartu di bawah.';
+          'Klik "Konfirmasi & Tap 13 Kartu" untuk mereset pilihan lalu tap 13 kartu di panel bawah.';
         document.getElementById('confirmScanBtn').disabled = false;
-        document.getElementById('ocrScanBtn').disabled = false;
-      }
-    });
-
-    document.getElementById('ocrScanBtn').addEventListener('click', async () => {
-      if (!scanPassedGuard) {
-        triggerRescan();
-        return;
-      }
-      const qBox = document.getElementById('scanQualityBox');
-      const canvas = document.getElementById('captureCanvas');
-      if (!window.Tesseract) {
-        qBox.className = 'alert warn';
-        qBox.textContent = 'Pustaka OCR belum termuat. Silakan pilih 13 kartu lewat panel Tap-Tap di bawah.';
-        return;
-      }
-
-      qBox.className = 'alert warn';
-      qBox.textContent = 'Membaca teks angka di area kipas kartu (OCR)... mohon tunggu beberapa detik.';
-
-      try {
-        const res = await window.Tesseract.recognize(canvas, 'eng', {
-          tessedit_char_whitelist: 'AKQJ1098765432'
-        });
-        const rawText = (res.data && res.data.text ? res.data.text : '').toUpperCase();
-        const tokens = rawText.match(/\b(10|[AKQJ2-9])\b/g) || [];
-        const detectedRanks = [...new Set(tokens)];
-
-        // Cocokkan rank yang terbaca ke kartu yang belum terpakai (default sekop jika belum dipilih)
-        const added = [];
-        for (const r of detectedRanks) {
-          if (selectedCodes.length >= 13) break;
-          const alreadyHasRank = selectedCodes.some(c => c.slice(0, -1) === r);
-          if (!alreadyHasRank) {
-            const candidate = `${r}S`;
-            if (!selectedCodes.includes(candidate)) {
-              selectedCodes.push(candidate);
-              added.push(candidate);
-            }
-          }
-        }
-        syncPickedToInput();
-
-        qBox.className = 'alert ok';
-        qBox.textContent =
-          `OCR membaca rank: ${detectedRanks.join(', ') || 'tidak ada'}.\n` +
-          `Ditambahkan ke baki: ${added.join(' ') || 'tidak ada kartu baru'}. ` +
-          `Gunakan panel Tap-Tap di bawah untuk melengkapi/mengoreksi jenis & angka hingga 13 kartu.`;
-      } catch (err) {
-        qBox.className = 'alert warn';
-        qBox.textContent = 'OCR belum berhasil membaca jelas: ' + err.message + '. Silakan pakai panel Tap-Tap kartu di bawah.';
       }
     });
 
@@ -855,16 +803,16 @@
         triggerRescan();
         return;
       }
+      selectedCodes = [];
+      syncPickedToInput();
+      document.getElementById('solverResults').innerHTML = '';
+      document.getElementById('solverStatus').style.display = 'none';
+
       const qBox = document.getElementById('scanQualityBox');
       qBox.className = 'alert ok';
-      if (selectedCodes.length < 13) {
-        qBox.textContent =
-          `Kualitas foto LOLOS. Saat ini baru ${selectedCodes.length}/13 kartu terpilih. ` +
-          'Tap kartu pada panel Tap-Tap di bawah hingga genap 13 kartu, lalu klik "Cari Rekomendasi Susunan".';
-        return;
-      }
-      qBox.textContent = '13 kartu terkonfirmasi. Menjalankan pencari rekomendasi susunan...';
-      document.getElementById('solveBtn').click();
+      qBox.textContent =
+        'Baki kartu siap (0/13). Tap 13 kartu yang terlihat di foto pada panel Tap-Tap di bawah—begitu genap 13 kartu, rekomendasi otomatis muncul.';
+      document.getElementById('tapDeckContainer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
 
     document.getElementById('stopCamBtn').addEventListener('click', () => {
