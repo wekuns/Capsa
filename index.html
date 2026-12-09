@@ -248,7 +248,7 @@
     <div class="box">
       <h3 style="margin:0 0 8px;">13 Kartu &amp; Rekomendasi Susunan</h3>
       <label>13 Kartu Aktif (pisahkan spasi)</label>
-      <input id="hand13Input" placeholder="Contoh: AS AD AH KS KH QS JH 10D 9C 8S 7H 4D 2C" />
+      <input id="hand13Input" placeholder="Contoh: 4H 10H 9S 5S JC 10S 3C 2C 5C 8H 3D KD JD" />
       <small>Format: angka (2..10, J, Q, K, A) + jenis (S=Sekop, H=Hati, D=Wajik, C=Keriting).</small>
 
       <div class="btn-row">
@@ -493,7 +493,6 @@
       return { validCount: validArrangements.length, picks };
     }
 
-    // --- KAMERA & SCAN QUALITY CHECK + SCAN-ULANG GUARD ---
     function analyzeImageQuality(ctx, width, height) {
       const imgData = ctx.getImageData(0, 0, width, height);
       const data = imgData.data;
@@ -507,7 +506,6 @@
       }
       const avgBrightness = sumLuma / gray.length;
 
-      // Hitung variansi Laplacian sederhana sebagai indikator ketajaman tepi
       let lapSum = 0;
       let lapSqSum = 0;
       let count = 0;
@@ -641,16 +639,19 @@
         triggerRescan();
         return;
       }
-      // Siapkan 13 kartu kandidat agar bisa langsung dikoreksi/diuji jika kamera belum membaca OCR spesifik
-      const sample13 = shuffleDeck(createFullDeck()).slice(0, 13).map(c => c.code).join(' ');
       const inputEl = document.getElementById('hand13Input');
-      if (!inputEl.value.trim()) {
-        inputEl.value = sample13;
-      }
       const qBox = document.getElementById('scanQualityBox');
       qBox.className = 'alert ok';
+
+      if (!inputEl.value.trim()) {
+        qBox.textContent =
+          'Kualitas foto LOLOS. Masukkan 13 kode kartu asli yang terlihat di kolom "13 Kartu Aktif", lalu klik "Cari Rekomendasi Susunan".';
+        inputEl.focus();
+        return;
+      }
+
       qBox.textContent =
-        '13 kartu terkonfirmasi. Periksa atau sesuaikan kode kartu di kolom "13 Kartu Aktif" bila perlu, lalu klik "Cari Rekomendasi Susunan".';
+        '13 kartu terkonfirmasi. Periksa kembali daftar kartu di "13 Kartu Aktif" agar sesuai dengan foto, lalu klik "Cari Rekomendasi Susunan".';
       document.getElementById('solveBtn').click();
     });
 
@@ -665,7 +666,6 @@
       document.getElementById('stopCamBtn').disabled = true;
     });
 
-    // --- UI TAB SWITCH ---
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -675,7 +675,6 @@
       });
     });
 
-    // --- UI SOLVER ---
     document.getElementById('random13Btn').addEventListener('click', () => {
       document.getElementById('hand13Input').value = shuffleDeck(createFullDeck()).slice(0, 13).map(c => c.code).join(' ');
       document.getElementById('solveBtn').click();
@@ -736,7 +735,6 @@
       }
     });
 
-    // --- ROOM MULTI-HP (FIREBASE REST API) ---
     function getCleanRoomCode() {
       return (document.getElementById('roomCodeInput').value || 'CAPSA-101').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     }
@@ -880,7 +878,6 @@
       await refreshRoomLoop();
     });
 
-    // --- KALKULATOR POIN ---
     function renderPlayerInputs(count, sampleData = null) {
       const wrap = document.getElementById('playersInputs');
       let html = '';
