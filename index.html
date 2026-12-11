@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tap 2 Langkah &amp; Kartu Asli 1 Baris</title>
+  <title>Capsa Susun Assistant - Tap 2 Langkah, Kartu Asli &amp; Anti-Kembar Ronde</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -72,7 +72,7 @@
       cursor: pointer;
       font-size: 14px;
     }
-    button.action:hover { background: var(--primary-hover); }
+    button.action:hover:not(:disabled) { background: var(--primary-hover); }
     button.secondary {
       padding: 10px 14px;
       border: 1px solid #cbd5e1;
@@ -82,6 +82,10 @@
       font-weight: bold;
       cursor: pointer;
       font-size: 14px;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
     .step-banner {
       display: flex;
@@ -96,6 +100,19 @@
       margin-top: 10px;
     }
     .step-text { font-weight: bold; color: #1e3a8a; font-size: 14px; }
+    .roll-choices {
+      margin-top: 10px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 10px;
+    }
+    .roll-choices-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: #334155;
+      margin-bottom: 8px;
+    }
     .picker-label {
       font-size: 13px;
       font-weight: bold;
@@ -125,10 +142,6 @@
       color: #fff;
       border-color: var(--primary);
     }
-    .rank-btn:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
     .suit-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -152,10 +165,6 @@
     .suit-btn.red-suit:hover:not(:disabled) {
       border-color: #dc2626;
       background: #fef2f2;
-    }
-    .suit-btn:disabled {
-      opacity: 0.32;
-      cursor: not-allowed;
     }
     .slots-tray {
       display: flex;
@@ -217,7 +226,6 @@
       font-weight: bold;
       color: #334155;
     }
-    /* Paksa 1 baris lurus (tidak turun ke baris kedua) */
     .visual-hand {
       display: flex;
       flex-wrap: nowrap;
@@ -304,7 +312,7 @@
 </head>
 <body>
   <h1>Capsa Susun Assistant</h1>
-  <div class="sub">Aturan standar: <b>A tertinggi (14)</b>, <b>2 terendah (2)</b>, urutan wajib <b>Bawah &gt; Tengah &gt; Atas</b>.</div>
+  <div class="sub">Aturan standar: <b>A tertinggi (14)</b>, <b>2 terendah (2)</b>, urutan wajib <b>Bawah &gt; Tengah &gt; Atas</b> (maksimal <b>4 pemain</b> per Room).</div>
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="solverTab">1. Input Tap &amp; Room</button>
@@ -314,7 +322,7 @@
   <!-- TAB 1: TAP 2 LANGKAH + SOLVER + ROOM MULTI-HP -->
   <div id="solverTab" class="panel active">
     <div class="box">
-      <h3 style="margin:0 0 8px;">Koneksi Room Multi-HP</h3>
+      <h3 style="margin:0 0 8px;">Koneksi Room Multi-HP (Maksimal 4 Pemain)</h3>
       <div class="grid-2">
         <div>
           <label>Kode Room</label>
@@ -328,22 +336,28 @@
       <div class="btn-row">
         <button class="action" id="joinRoomBtn">Masuk / Pantau Room</button>
         <button class="secondary" id="toggleShowdownBtn">Buka Semua Kartu (Showdown)</button>
+        <button class="secondary" id="newRoundBtn">Ronde Baru (Reset Kartu)</button>
       </div>
-      <div id="roomStatus" class="alert warn">Belum terhubung ke Room. Klik "Masuk / Pantau Room" untuk sinkronisasi multi-HP.</div>
+      <div id="roomStatus" class="alert warn">Belum terhubung ke Room. Klik "Masuk / Pantau Room" untuk sinkronisasi multi-HP (maks. 4 pemain).</div>
       <div id="roomPlayersList"></div>
     </div>
 
     <div class="box">
-      <h3 style="margin:0 0 6px;">Input Cepat Tap 2 Langkah (Angka → Jenis)</h3>
-      <small>Tap <b>Angka</b> dulu, lalu tap <b>Jenis (♠ ♥ ♦ ♣)</b>. Kartu kembar otomatis dikunci, dan begitu genap 13 kartu susunan langsung dihitung.</small>
+      <h3 style="margin:0 0 6px;">Input Cepat Tap 2 Langkah &amp; Acak Tanpa Kartu Fisik</h3>
+      <small>Mode tanpa kartu fisik: tap <b>Acak 13 (Sisa 2x)</b> maksimal <b>2 kali</b> per ronde. Setiap kartu yang diambil di ronde ini dijaga <b>tidak ada yang kembar</b> (baik di tangan sendiri maupun antar-pemain di Room).</small>
 
       <div class="step-banner">
         <div class="step-text" id="stepStatusText">Slot #1 dari 13 — Pilih Angka dulu</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="secondary" id="undoBtn">Undo</button>
           <button type="button" class="secondary" id="clearBtn">Reset</button>
-          <button type="button" class="secondary" id="random13Btn">Acak 13</button>
+          <button type="button" class="action" id="random13Btn">Acak 13 (Sisa 2x)</button>
         </div>
+      </div>
+
+      <div id="rollHistoryBox" class="roll-choices" style="display:none;">
+        <div class="roll-choices-title">Pilihan Hasil Acak Ronde Ini (maks. 2x acak):</div>
+        <div id="rollChoicesButtons" class="btn-row" style="margin-top:0;"></div>
       </div>
 
       <div class="picker-label">Langkah 1: Pilih Angka (kecil ke besar: 2 → A)</div>
@@ -361,7 +375,7 @@
       <div id="groupSummary" class="group-summary"></div>
 
       <label style="margin-top:12px;">13 Kartu Aktif</label>
-      <input id="hand13Input" placeholder="Terisi otomatis dari tap kartu" />
+      <input id="hand13Input" placeholder="Terisi otomatis dari tap kartu atau Acak 13" />
 
       <div class="btn-row">
         <button class="action" id="solveBtn">Cari Rekomendasi Susunan</button>
@@ -376,7 +390,7 @@
   <!-- TAB 2: KALKULATOR POIN -->
   <div id="scoreTab" class="panel">
     <div class="box">
-      <label>Jumlah Pemain (Mode Manual / Lokal)</label>
+      <label>Jumlah Pemain (Mode Manual / Lokal, Maks. 4)</label>
       <select id="playerCountSelect">
         <option value="2">2 Pemain</option>
         <option value="3">3 Pemain</option>
@@ -396,6 +410,8 @@
 
   <script>
     const FIREBASE_DB_URL = 'https://capsa-susun-room-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const MAX_PLAYERS_PER_ROOM = 4;
+    const MAX_RANDOM_ROLLS = 2;
 
     const RANK_VAL = {
       '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
@@ -410,7 +426,6 @@
     const SUIT_NAME_ID = { S: 'Sekop', H: 'Hati', D: 'Wajik', C: 'Keriting' };
     const SUITS = ['S', 'H', 'D', 'C'];
 
-    // Koordinat pip (x%, y%, terbalik?) menyerupai tata letak kartu remi asli
     const PIP_COORDS = {
       2: [[50, 22, false], [50, 78, true]],
       3: [[50, 20, false], [50, 50, false], [50, 80, true]],
@@ -450,6 +465,10 @@
     let pollTimer = null;
     let selectedCodes = [];
     let pendingRank = null;
+
+    // Riwayat acak pemain di ronde aktif (maksimal 2 kali)
+    let rollHistory = []; // array of string[] (masing-masing 13 kode kartu)
+    let activeRollIndex = -1;
 
     function isFirebaseConfigured() {
       return FIREBASE_DB_URL && !FIREBASE_DB_URL.includes('PASTE_FIREBASE_DATABASE_URL');
@@ -492,6 +511,65 @@
       const suit = code.slice(-1);
       const rankStr = code.slice(0, -1);
       return `${rankStr}${SUIT_SYM[suit] || suit}`;
+    }
+
+    function updateRandomButtonUI() {
+      const btn = document.getElementById('random13Btn');
+      const remaining = Math.max(0, MAX_RANDOM_ROLLS - rollHistory.length);
+      btn.textContent = `Acak 13 (Sisa ${remaining}x)`;
+      btn.disabled = remaining <= 0;
+
+      const box = document.getElementById('rollHistoryBox');
+      const choicesEl = document.getElementById('rollChoicesButtons');
+      if (rollHistory.length === 0) {
+        box.style.display = 'none';
+        choicesEl.innerHTML = '';
+        return;
+      }
+      box.style.display = 'block';
+      choicesEl.innerHTML = rollHistory.map((codes, idx) => {
+        const isActive = activeRollIndex === idx;
+        return `<button type="button" class="${isActive ? 'action' : 'secondary'}" onclick="selectRollChoice(${idx})">Pilih Acakan #${idx + 1}</button>`;
+      }).join('');
+    }
+
+    window.selectRollChoice = function(idx) {
+      if (!rollHistory[idx]) return;
+      activeRollIndex = idx;
+      selectedCodes = [...rollHistory[idx]];
+      pendingRank = null;
+      syncPickedToInput();
+      updateRandomButtonUI();
+      document.getElementById('solveBtn').click();
+    };
+
+    function resetLocalRollState() {
+      rollHistory = [];
+      activeRollIndex = -1;
+      updateRandomButtonUI();
+    }
+
+    // Mengumpulkan kartu yang sudah terpakai/diambil di Room pada ronde aktif
+    function getUsedCardsInRoom(roomData, myPlayerKey) {
+      const used = new Set();
+      if (!roomData || !roomData.players) return used;
+
+      for (const [key, pl] of Object.entries(roomData.players)) {
+        if (key === myPlayerKey) continue; // Kartu milik sendiri sudah dikelola oleh rollHistory
+
+        const handText = [pl.topText, pl.midText, pl.botText].filter(Boolean).join(' ');
+        if (handText) {
+          for (const tok of handText.trim().split(/[\s,]+/)) {
+            if (tok) used.add(tok.toUpperCase());
+          }
+        }
+        if (Array.isArray(pl.reservedCodes)) {
+          for (const c of pl.reservedCodes) {
+            if (c) used.add(String(c).toUpperCase());
+          }
+        }
+      }
+      return used;
     }
 
     function renderPipsHtml(rank, sym) {
@@ -817,10 +895,71 @@
       });
     });
 
-    document.getElementById('random13Btn').addEventListener('click', () => {
-      selectedCodes = shuffleDeck(createFullDeck()).slice(0, 13).map(c => c.code);
+    // ACAK 13: MAKS. 2X PER PEMAIN PER RONDE & ANTI-KEMBAR ANTAR-PEMAIN
+    document.getElementById('random13Btn').addEventListener('click', async () => {
+      const statusEl = document.getElementById('solverStatus');
+      statusEl.style.display = 'block';
+
+      if (rollHistory.length >= MAX_RANDOM_ROLLS) {
+        statusEl.className = 'alert warn';
+        statusEl.textContent = `Jatah acak ronde ini sudah habis (maksimal ${MAX_RANDOM_ROLLS}x acak). Pilih salah satu hasil acakan di atas lalu kirim ke Room.`;
+        updateRandomButtonUI();
+        return;
+      }
+
+      const roomCode = getCleanRoomCode();
+      const playerName = document.getElementById('myNameInput').value.trim();
+      const myKey = playerName ? getCleanPlayerKey(playerName) : '__self__';
+
+      let roomData = latestRoomData;
+      if (isFirebaseConfigured() && roomCode) {
+        try {
+          roomData = await fetchRoomData(roomCode);
+          latestRoomData = roomData;
+        } catch (e) {
+          // Gunakan data cache lokal jika gagal ambil
+        }
+      }
+
+      const forbiddenCards = getUsedCardsInRoom(roomData, myKey);
+      const availableDeck = createFullDeck().filter(c => !forbiddenCards.has(c.code));
+
+      if (availableDeck.length < 13) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = `Kartu di deck tersisa ${availableDeck.length} kartu (tidak cukup untuk 13 kartu tanpa kembar). Klik "Ronde Baru (Reset Kartu)" untuk mulai ronde baru.`;
+        return;
+      }
+
+      const drawnCodes = shuffleDeck(availableDeck).slice(0, 13).map(c => c.code);
+      rollHistory.push(drawnCodes);
+      activeRollIndex = rollHistory.length - 1;
+      selectedCodes = [...drawnCodes];
       pendingRank = null;
+
       syncPickedToInput();
+      updateRandomButtonUI();
+
+      // Simpan kartu yang sedang dipegang pemain ini agar pemain lain tidak mendapat kartu yang sama
+      if (isFirebaseConfigured() && playerName && roomCode) {
+        try {
+          const playerUrl = `${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/players/${encodeURIComponent(getCleanPlayerKey(playerName))}.json`;
+          const curRes = await fetch(playerUrl);
+          const curObj = curRes.ok ? (await curRes.json()) || {} : {};
+          await fetch(playerUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...curObj,
+              name: playerName,
+              reservedCodes: drawnCodes,
+              updatedAt: Date.now()
+            })
+          });
+        } catch (e) {
+          // Abaikan error jaringan sementara
+        }
+      }
+
       document.getElementById('solveBtn').click();
     });
 
@@ -859,8 +998,13 @@
         window._lastPicks = result.picks;
         currentPickedArrangement = result.picks[0].item;
 
+        const remainingRolls = Math.max(0, MAX_RANDOM_ROLLS - rollHistory.length);
+        const rollInfo = rollHistory.length > 0
+          ? ` (Acakan ke-${rollHistory.length}/${MAX_RANDOM_ROLLS}, sisa ${remainingRolls}x acak)`
+          : '';
+
         statusEl.className = 'alert ok';
-        statusEl.textContent = `Ditemukan ${result.validCount.toLocaleString()} susunan valid. Rekomendasi #1 otomatis dipilih.`;
+        statusEl.textContent = `Ditemukan ${result.validCount.toLocaleString()} susunan valid${rollInfo}. Rekomendasi #1 otomatis dipilih.`;
 
         resEl.innerHTML = result.picks.map((p, i) => `
           <div class="rec-card">
@@ -901,7 +1045,7 @@
       }
     });
 
-    // --- ROOM MULTI-HP ---
+    // --- ROOM MULTI-HP (MAKS. 4 PEMAIN) ---
     function getCleanRoomCode() {
       return (document.getElementById('roomCodeInput').value || 'CAPSA-101').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     }
@@ -921,16 +1065,17 @@
       latestRoomData = data;
       const listEl = document.getElementById('roomPlayersList');
       if (!data || !data.players) {
-        listEl.innerHTML = '<div class="alert warn">Belum ada pemain yang mengirim susunan di Room ini.</div>';
+        listEl.innerHTML = '<div class="alert warn">Belum ada pemain di Room ini (maksimal 4 pemain).</div>';
         return;
       }
 
       const showdown = Boolean(data.showdown);
-      const playersArr = Object.values(data.players);
+      const playersArr = Object.values(data.players).slice(0, MAX_PLAYERS_PER_ROOM);
+      const readyCount = playersArr.filter(pl => pl.hasSubmitted || Boolean(pl.topText)).length;
 
       listEl.innerHTML = `
         <div class="alert ${showdown ? 'ok' : 'warn'}">
-          Status Room: <b>${showdown ? 'SHOWDOWN (Kartu Terbuka)' : 'MENUNGGU PEMAIN (Kartu Privat)'}</b> | Pemain siap: <b>${playersArr.length}</b>
+          Status Room: <b>${showdown ? 'SHOWDOWN (Kartu Terbuka)' : 'MENUNGGU PEMAIN (Kartu Privat)'}</b> | Pemain: <b>${playersArr.length} / ${MAX_PLAYERS_PER_ROOM}</b> (Susunan siap: <b>${readyCount}</b>)
         </div>
         <table>
           <thead>
@@ -941,15 +1086,27 @@
             </tr>
           </thead>
           <tbody>
-            ${playersArr.map(pl => `
-              <tr>
-                <td><b>${pl.name}</b></td>
-                <td>${pl.fouled ? '<span style="color:#b91c1c;font-weight:bold;">FOULED</span>' : 'Siap'}</td>
-                <td>${showdown
+            ${playersArr.map(pl => {
+              const isSubmitted = pl.hasSubmitted || Boolean(pl.topText);
+              let statusBadge = '<span style="color:#b45309;font-weight:bold;">Menunggu Susunan</span>';
+              if (isSubmitted) {
+                statusBadge = pl.fouled
+                  ? '<span style="color:#b91c1c;font-weight:bold;">FOULED</span>'
+                  : '<span style="color:#15803d;font-weight:bold;">Siap</span>';
+              }
+              const detailCell = !isSubmitted
+                ? '<i>Belum mengirim kartu</i>'
+                : (showdown
                   ? `Atas: ${pl.topText} | Tengah: ${pl.midText} | Bawah: ${pl.botText}`
-                  : '<i>Disembunyikan sampai Showdown</i>'}</td>
-              </tr>
-            `).join('')}
+                  : '<i>Disembunyikan sampai Showdown</i>');
+              return `
+                <tr>
+                  <td><b>${pl.name}</b></td>
+                  <td>${statusBadge}</td>
+                  <td>${detailCell}</td>
+                </tr>
+              `;
+            }).join('')}
           </tbody>
         </table>
       `;
@@ -969,16 +1126,103 @@
     document.getElementById('joinRoomBtn').addEventListener('click', async () => {
       const statusEl = document.getElementById('roomStatus');
       const roomCode = getCleanRoomCode();
+      const playerName = document.getElementById('myNameInput').value.trim();
+
       if (!isFirebaseConfigured()) {
         statusEl.className = 'alert err';
         statusEl.textContent = 'FIREBASE_DB_URL belum diisi di kode.';
         return;
       }
-      statusEl.className = 'alert ok';
-      statusEl.textContent = `Terhubung ke Room: ${roomCode}. Memantau status pemain...`;
-      await refreshRoomLoop();
-      if (pollTimer) clearInterval(pollTimer);
-      pollTimer = setInterval(refreshRoomLoop, 2500);
+
+      try {
+        const currentData = await fetchRoomData(roomCode);
+        const existingPlayers = currentData && currentData.players ? currentData.players : {};
+        const existingKeys = Object.keys(existingPlayers);
+
+        if (playerName) {
+          const playerKey = getCleanPlayerKey(playerName);
+          const isAlreadyInRoom = Boolean(existingPlayers[playerKey]);
+
+          if (!isAlreadyInRoom && existingKeys.length >= MAX_PLAYERS_PER_ROOM) {
+            statusEl.className = 'alert err';
+            statusEl.textContent = `Room ${roomCode} sudah penuh (maksimal ${MAX_PLAYERS_PER_ROOM} pemain). Tetap memantau Room...`;
+          } else {
+            if (!isAlreadyInRoom) {
+              const playerUrl = `${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/players/${encodeURIComponent(playerKey)}.json`;
+              await fetch(playerUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  name: playerName,
+                  hasSubmitted: false,
+                  reservedCodes: [],
+                  joinedAt: Date.now(),
+                  updatedAt: Date.now()
+                })
+              });
+            }
+            statusEl.className = 'alert ok';
+            statusEl.textContent = `Terhubung ke Room: ${roomCode} sebagai ${playerName} (${Math.min(existingKeys.length + (isAlreadyInRoom ? 0 : 1), MAX_PLAYERS_PER_ROOM)}/${MAX_PLAYERS_PER_ROOM} pemain).`;
+          }
+        } else {
+          statusEl.className = 'alert ok';
+          statusEl.textContent = `Terhubung ke Room: ${roomCode} (${existingKeys.length}/${MAX_PLAYERS_PER_ROOM} pemain). Memantau status...`;
+        }
+
+        await refreshRoomLoop();
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(refreshRoomLoop, 2500);
+      } catch (err) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = 'Gagal menghubungkan ke Room: ' + err.message;
+      }
+    });
+
+    document.getElementById('newRoundBtn').addEventListener('click', async () => {
+      resetLocalRollState();
+      selectedCodes = [];
+      pendingRank = null;
+      currentPickedArrangement = null;
+      syncPickedToInput();
+      document.getElementById('solverResults').innerHTML = '';
+
+      const statusEl = document.getElementById('roomStatus');
+      const roomCode = getCleanRoomCode();
+      if (!isFirebaseConfigured()) {
+        statusEl.className = 'alert ok';
+        statusEl.textContent = 'Ronde baru lokal dimulai. Jatah acak kembali 2x.';
+        return;
+      }
+
+      try {
+        const currentData = await fetchRoomData(roomCode);
+        const existingPlayers = currentData && currentData.players ? currentData.players : {};
+        for (const [key, pl] of Object.entries(existingPlayers)) {
+          const playerUrl = `${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/players/${encodeURIComponent(key)}.json`;
+          await fetch(playerUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: pl.name,
+              hasSubmitted: false,
+              reservedCodes: [],
+              joinedAt: pl.joinedAt || Date.now(),
+              updatedAt: Date.now()
+            })
+          });
+        }
+        await fetch(`${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/showdown.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(false)
+        });
+        statusEl.className = 'alert ok';
+        statusEl.textContent = `Ronde baru di Room ${roomCode} dimulai! Kartu terpakai di-reset & jatah acak tiap pemain kembali 2x.`;
+        await refreshRoomLoop();
+      } catch (err) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = 'Gagal memulai ronde baru: ' + err.message;
+      }
     });
 
     document.getElementById('sendToRoomBtn').addEventListener('click', async () => {
@@ -1002,10 +1246,24 @@
 
       const roomCode = getCleanRoomCode();
       const playerKey = getCleanPlayerKey(playerName);
+
+      const currentData = await fetchRoomData(roomCode);
+      const existingPlayers = currentData && currentData.players ? currentData.players : {};
+      const isAlreadyInRoom = Boolean(existingPlayers[playerKey]);
+
+      if (!isAlreadyInRoom && Object.keys(existingPlayers).length >= MAX_PLAYERS_PER_ROOM) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = `Gagal kirim: Room ${roomCode} sudah penuh (maksimal ${MAX_PLAYERS_PER_ROOM} pemain).`;
+        return;
+      }
+
       const arr = currentPickedArrangement;
+      const finalCodes = [...arr.top, ...arr.middle, ...arr.bottom].map(c => c.code);
 
       const payload = {
         name: playerName,
+        hasSubmitted: true,
+        reservedCodes: finalCodes,
         top: arr.top,
         middle: arr.middle,
         bottom: arr.bottom,
@@ -1047,9 +1305,10 @@
 
     // --- KALKULATOR POIN ---
     function renderPlayerInputs(count, sampleData = null) {
+      const clampedCount = Math.min(Math.max(Number(count) || 2, 2), MAX_PLAYERS_PER_ROOM);
       const wrap = document.getElementById('playersInputs');
       let html = '';
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < clampedCount; i++) {
         const d = sampleData && sampleData[i] ? sampleData[i] : {
           name: `Pemain ${i + 1}`,
           top: '', mid: '', bot: ''
@@ -1082,12 +1341,14 @@
       }
       const roomCode = getCleanRoomCode();
       const data = await fetchRoomData(roomCode);
-      const list = data && data.players ? Object.values(data.players) : [];
+      const list = data && data.players
+        ? Object.values(data.players).filter(p => p.hasSubmitted || Boolean(p.topText)).slice(0, MAX_PLAYERS_PER_ROOM)
+        : [];
       if (list.length < 2) {
-        out.innerHTML = '<div class="alert warn">Minimal butuh 2 pemain di Room untuk memuat data ronde.</div>';
+        out.innerHTML = '<div class="alert warn">Minimal butuh 2 pemain yang sudah mengirim susunan di Room untuk memuat data ronde.</div>';
         return;
       }
-      const count = Math.min(list.length, 4);
+      const count = Math.min(list.length, MAX_PLAYERS_PER_ROOM);
       document.getElementById('playerCountSelect').value = String(count);
       renderPlayerInputs(count, list.slice(0, count).map(p => ({
         name: p.name,
@@ -1116,10 +1377,10 @@
     document.getElementById('calcScoreBtn').addEventListener('click', () => {
       const out = document.getElementById('scoreOutput');
       try {
-        const names = [...document.querySelectorAll('.p-name')].map(el => el.value.trim() || 'Pemain');
-        const tops = [...document.querySelectorAll('.p-top')].map(el => parseCardList(el.value));
-        const mids = [...document.querySelectorAll('.p-mid')].map(el => parseCardList(el.value));
-        const bots = [...document.querySelectorAll('.p-bot')].map(el => parseCardList(el.value));
+        const names = [...document.querySelectorAll('.p-name')].map(el => el.value.trim() || 'Pemain').slice(0, MAX_PLAYERS_PER_ROOM);
+        const tops = [...document.querySelectorAll('.p-top')].map(el => parseCardList(el.value)).slice(0, MAX_PLAYERS_PER_ROOM);
+        const mids = [...document.querySelectorAll('.p-mid')].map(el => parseCardList(el.value)).slice(0, MAX_PLAYERS_PER_ROOM);
+        const bots = [...document.querySelectorAll('.p-bot')].map(el => parseCardList(el.value)).slice(0, MAX_PLAYERS_PER_ROOM);
 
         const n = names.length;
         const players = [];
@@ -1203,6 +1464,7 @@
 
     renderRankAndSuitButtons();
     renderSelectedTray();
+    updateRandomButtonUI();
     renderPlayerInputs(4);
   </script>
 </body>
