@@ -83,6 +83,17 @@
       cursor: pointer;
       font-size: 14px;
     }
+    button.selected-pick-btn {
+      padding: 10px 16px;
+      border: 2px solid #15803d;
+      border-radius: 8px;
+      background: #16a34a;
+      color: #ffffff;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+    }
     button.danger-btn {
       padding: 10px 14px;
       border: none;
@@ -302,7 +313,12 @@
       padding: 12px;
       margin-top: 12px;
     }
+    .rec-card.is-chosen {
+      border: 2px solid #16a34a;
+      background: #f0fdf4;
+    }
     .rec-title { font-weight: bold; color: #1e3a8a; margin-bottom: 10px; font-size: 15px; }
+    .rec-card.is-chosen .rec-title { color: #14532d; }
     .board-row {
       background: #ffffff;
       border: 1px solid #dbeafe;
@@ -330,6 +346,13 @@
     }
     .visual-hand.hand-3 {
       max-width: 215px;
+    }
+    .score-input-visual-wrap {
+      margin-top: 6px;
+      padding: 6px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
     }
     .playing-card {
       flex: 1 1 0;
@@ -389,7 +412,6 @@
       font-size: 12px;
       white-space: nowrap;
     }
-    /* Highlight warna berbeda per jenis kombinasi */
     .hl-badge {
       display: inline-block;
       padding: 3px 8px;
@@ -399,15 +421,15 @@
       margin: 2px 0;
       border: 1px solid transparent;
     }
-    .hl-10, .hl-9 { background: #fce7f3; color: #9d174d; border-color: #f9a8d4; } /* Straight Flush / Royal */
-    .hl-8 { background: #fee2e2; color: #991b1b; border-color: #fca5a5; } /* Four of a Kind */
-    .hl-7 { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; } /* Full House */
-    .hl-6 { background: #cffafe; color: #155e75; border-color: #67e8f9; } /* Flush */
-    .hl-5 { background: #dcfce7; color: #166534; border-color: #86efac; } /* Straight */
-    .hl-4 { background: #ffedd5; color: #9a3412; border-color: #fdba74; } /* Tris */
-    .hl-3 { background: #fef9c3; color: #854d0e; border-color: #fde047; } /* Two Pair */
-    .hl-2 { background: #dbeafe; color: #1e40af; border-color: #93c5fd; } /* Pair */
-    .hl-1 { background: #f1f5f9; color: #334155; border-color: #cbd5e1; } /* High Card */
+    .hl-10, .hl-9 { background: #fce7f3; color: #9d174d; border-color: #f9a8d4; }
+    .hl-8 { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .hl-7 { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
+    .hl-6 { background: #cffafe; color: #155e75; border-color: #67e8f9; }
+    .hl-5 { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .hl-4 { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+    .hl-3 { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+    .hl-2 { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+    .hl-1 { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
 
     .card-sym-token {
       display: inline-block;
@@ -651,6 +673,7 @@
     };
 
     let currentPickedArrangement = null;
+    let chosenRecommendationIndex = -1; // Indeks rekomendasi yang ditandai aktif oleh pengguna
     let latestRoomData = null;
     let pollTimer = null;
     let selectedCodes = [];
@@ -660,8 +683,7 @@
     let needsReleaseFirst = false;
     let markedToRelease = new Set();
 
-    // State susun sendiri (manual)
-    let manualTargetRow = 'top'; // 'top' | 'middle' | 'bottom'
+    let manualTargetRow = 'top';
     let manualRows = {
       top: [],
       middle: [],
@@ -705,6 +727,25 @@
       return text.trim().split(/[\s,]+/).filter(Boolean).map(parseCard);
     }
 
+    function parseValidCardsLoose(text) {
+      if (!text) return [];
+      const tokens = text.trim().split(/[\s,]+/).filter(Boolean);
+      const out = [];
+      const seen = new Set();
+      for (const tok of tokens) {
+        try {
+          const c = parseCard(tok);
+          if (!seen.has(c.code)) {
+            seen.add(c.code);
+            out.push(c);
+          }
+        } catch (e) {
+          // Lewati token yang belum lengkap saat mengetik
+        }
+      }
+      return out;
+    }
+
     function formatCodeLabel(code) {
       const clean = String(code).trim().toUpperCase();
       const suit = clean.slice(-1);
@@ -741,6 +782,7 @@
         selectedCodes = [];
         pendingRank = null;
         currentPickedArrangement = null;
+        chosenRecommendationIndex = -1;
         manualRows = { top: [], middle: [], bottom: [] };
         syncPickedToInput();
         renderManualBuilder();
@@ -840,6 +882,7 @@
       selectedCodes = selectedCodes.filter(c => !markedToRelease.has(c));
       markedToRelease.clear();
       currentPickedArrangement = null;
+      chosenRecommendationIndex = -1;
       document.getElementById('solverResults').innerHTML = '';
 
       needsReleaseFirst = false;
@@ -895,8 +938,8 @@
       return `<span class="pip-item court-pip" style="left:50%;top:50%;">${sym}</span>`;
     }
 
-    function renderVisualCards(cards) {
-      if (!Array.isArray(cards) || cards.length === 0) return '<small>Belum ada kartu di baris ini.</small>';
+    function renderVisualCards(cards, emptyMsg = 'Belum ada kartu di baris ini.') {
+      if (!Array.isArray(cards) || cards.length === 0) return `<small>${emptyMsg}</small>`;
       return cards.map(c => {
         const rankStr = RANK_NAME[c.rank];
         const sym = SUIT_SYM[c.suit];
@@ -1051,6 +1094,9 @@
       }
 
       currentPickedArrangement = built.item;
+      chosenRecommendationIndex = -1;
+      renderSolverRecommendations();
+
       statusEl.className = built.isValidOrder ? 'alert ok' : 'alert warn';
       statusEl.textContent = built.isValidOrder
         ? 'Susunan manual kamu dijadikan pilihan aktif. Klik "Kirim Susunan ke Room" untuk mengirimnya.'
@@ -1067,6 +1113,8 @@
         return;
       }
       currentPickedArrangement = built.item;
+      chosenRecommendationIndex = -1;
+      renderSolverRecommendations();
       document.getElementById('sendToRoomBtn').click();
     });
 
@@ -1456,48 +1504,16 @@
       }
     });
 
-    window.pilihSusunan = function(idx) {
-      if (!window._lastPicks || !window._lastPicks[idx]) return;
-      currentPickedArrangement = window._lastPicks[idx].item;
-      const statusEl = document.getElementById('solverStatus');
-      statusEl.className = 'alert ok';
-      statusEl.textContent = `Susunan "${window._lastPicks[idx].label}" dipilih. Klik "Kirim Susunan ke Room" untuk menyimpannya.`;
-    };
-
-    document.getElementById('solveBtn').addEventListener('click', () => {
-      const statusEl = document.getElementById('solverStatus');
+    function renderSolverRecommendations() {
       const resEl = document.getElementById('solverResults');
-      statusEl.style.display = 'block';
-      resEl.innerHTML = '';
-      currentPickedArrangement = null;
+      const picks = window._lastPicks;
+      if (!Array.isArray(picks) || picks.length === 0) return;
 
-      try {
-        const cards = parseCardList(document.getElementById('hand13Input').value);
-        if (cards.length !== 13) {
-          throw new Error(`Jumlah kartu saat ini ${cards.length}. Harus tepat 13 kartu.`);
-        }
-        const codes = cards.map(c => c.code);
-        if (new Set(codes).size !== 13) {
-          throw new Error('Ada kartu yang kembar/duplikat dalam 13 kartu tersebut.');
-        }
-
-        const result = solve13Cards(cards);
-        if (result.validCount === 0) {
-          statusEl.className = 'alert err';
-          statusEl.textContent = 'Tidak ditemukan susunan valid (Bawah > Tengah > Atas).';
-          return;
-        }
-
-        window._lastPicks = result.picks;
-        currentPickedArrangement = result.picks[0].item;
-
-        const remDraws = Math.max(0, MAX_DRAWS_PER_ROUND - drawUsedCount);
-        statusEl.className = 'alert ok';
-        statusEl.textContent = `Ditemukan ${result.validCount.toLocaleString()} susunan valid (Tarik terpakai ${drawUsedCount}/${MAX_DRAWS_PER_ROUND}, sisa ${remDraws}x). Rekomendasi #1 otomatis dipilih.`;
-
-        resEl.innerHTML = result.picks.map((p, i) => `
-          <div class="rec-card">
-            <div class="rec-title">${p.label}</div>
+      resEl.innerHTML = picks.map((p, i) => {
+        const isChosen = chosenRecommendationIndex === i;
+        return `
+          <div class="rec-card ${isChosen ? 'is-chosen' : ''}">
+            <div class="rec-title">${p.label} ${isChosen ? '<span class="badge" style="background:#dcfce7;color:#14532d;margin-left:6px;">✓ Pilihan Aktif</span>' : ''}</div>
 
             <div class="board-row">
               <div class="board-row-head">
@@ -1524,10 +1540,60 @@
             </div>
 
             <div class="btn-row">
-              <button class="secondary" onclick="pilihSusunan(${i})">Pakai Susunan Ini</button>
+              <button type="button" class="${isChosen ? 'selected-pick-btn' : 'secondary'}" onclick="pilihSusunan(${i})">
+                ${isChosen ? '✓ Susunan Ini Dipilih' : 'Pakai Susunan Ini'}
+              </button>
             </div>
           </div>
-        `).join('');
+        `;
+      }).join('');
+    }
+
+    window.pilihSusunan = function(idx) {
+      if (!window._lastPicks || !window._lastPicks[idx]) return;
+      chosenRecommendationIndex = idx;
+      currentPickedArrangement = window._lastPicks[idx].item;
+      renderSolverRecommendations();
+
+      const statusEl = document.getElementById('solverStatus');
+      statusEl.className = 'alert ok';
+      statusEl.textContent = `Susunan "${window._lastPicks[idx].label}" ditandai sebagai pilihan aktif. Klik "Kirim Susunan ke Room" untuk mengirimnya.`;
+    };
+
+    document.getElementById('solveBtn').addEventListener('click', () => {
+      const statusEl = document.getElementById('solverStatus');
+      const resEl = document.getElementById('solverResults');
+      statusEl.style.display = 'block';
+      resEl.innerHTML = '';
+      currentPickedArrangement = null;
+      chosenRecommendationIndex = -1;
+
+      try {
+        const cards = parseCardList(document.getElementById('hand13Input').value);
+        if (cards.length !== 13) {
+          throw new Error(`Jumlah kartu saat ini ${cards.length}. Harus tepat 13 kartu.`);
+        }
+        const codes = cards.map(c => c.code);
+        if (new Set(codes).size !== 13) {
+          throw new Error('Ada kartu yang kembar/duplikat dalam 13 kartu tersebut.');
+        }
+
+        const result = solve13Cards(cards);
+        if (result.validCount === 0) {
+          statusEl.className = 'alert err';
+          statusEl.textContent = 'Tidak ditemukan susunan valid (Bawah > Tengah > Atas).';
+          return;
+        }
+
+        window._lastPicks = result.picks;
+        chosenRecommendationIndex = 0;
+        currentPickedArrangement = result.picks[0].item;
+
+        const remDraws = Math.max(0, MAX_DRAWS_PER_ROUND - drawUsedCount);
+        statusEl.className = 'alert ok';
+        statusEl.textContent = `Ditemukan ${result.validCount.toLocaleString()} susunan valid (Tarik terpakai ${drawUsedCount}/${MAX_DRAWS_PER_ROUND}, sisa ${remDraws}x). Rekomendasi #1 aktif — bisa diganti sebelum kirim ke Room.`;
+
+        renderSolverRecommendations();
       } catch (err) {
         statusEl.className = 'alert err';
         statusEl.textContent = 'Error: ' + err.message;
@@ -1854,7 +1920,34 @@
       await refreshRoomLoop();
     });
 
-    // --- KALKULATOR POIN + SIMBOL GAMBAR + RINCIAN PLUS/MINUS + HIGHLIGHT WARNA ---
+    // --- KALKULATOR POIN + VISUAL KARTU DI INPUT & HASIL ---
+    function updateScoreCardVisualForBox(boxEl) {
+      if (!boxEl) return;
+      const topCards = parseValidCardsLoose(boxEl.querySelector('.p-top')?.value || '');
+      const midCards = parseValidCardsLoose(boxEl.querySelector('.p-mid')?.value || '');
+      const botCards = parseValidCardsLoose(boxEl.querySelector('.p-bot')?.value || '');
+
+      const topVis = boxEl.querySelector('.vis-top');
+      const midVis = boxEl.querySelector('.vis-mid');
+      const botVis = boxEl.querySelector('.vis-bot');
+
+      if (topVis) topVis.innerHTML = renderVisualCards(topCards, 'Visual kartu baris atas muncul di sini.');
+      if (midVis) midVis.innerHTML = renderVisualCards(midCards, 'Visual kartu baris tengah muncul di sini.');
+      if (botVis) botVis.innerHTML = renderVisualCards(botCards, 'Visual kartu baris bawah muncul di sini.');
+    }
+
+    function bindScoreVisualListeners() {
+      document.querySelectorAll('.score-player-box').forEach(box => {
+        ['.p-top', '.p-mid', '.p-bot'].forEach(sel => {
+          const inp = box.querySelector(sel);
+          if (inp) {
+            inp.addEventListener('input', () => updateScoreCardVisualForBox(box));
+          }
+        });
+        updateScoreCardVisualForBox(box);
+      });
+    }
+
     function renderPlayerInputs(count, sampleData = null) {
       const clampedCount = Math.min(Math.max(Number(count) || 2, 2), MAX_PLAYERS_PER_ROOM);
       const wrap = document.getElementById('playersInputs');
@@ -1865,19 +1958,32 @@
           top: '', mid: '', bot: ''
         };
         html += `
-          <div class="box" style="margin-top:12px;">
+          <div class="box score-player-box" style="margin-top:12px;">
             <label>Nama Pemain ${i + 1}</label>
             <input class="p-name" value="${d.name}" />
+
             <label>Baris Atas (3 kartu)</label>
             <input class="p-top" value="${d.top}" placeholder="Contoh: AS AD 7C" />
+            <div class="score-input-visual-wrap">
+              <div class="visual-hand hand-3 vis-top"></div>
+            </div>
+
             <label>Baris Tengah (5 kartu)</label>
             <input class="p-mid" value="${d.mid}" placeholder="Contoh: KH JH 8H 5H 2H" />
+            <div class="score-input-visual-wrap">
+              <div class="visual-hand vis-mid"></div>
+            </div>
+
             <label>Baris Bawah (5 kartu)</label>
             <input class="p-bot" value="${d.bot}" placeholder="Contoh: 9S 9H 9D 4C 4D" />
+            <div class="score-input-visual-wrap">
+              <div class="visual-hand vis-bot"></div>
+            </div>
           </div>
         `;
       }
       wrap.innerHTML = html;
+      bindScoreVisualListeners();
     }
 
     document.getElementById('playerCountSelect').addEventListener('change', (e) => {
