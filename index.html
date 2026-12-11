@@ -364,7 +364,7 @@
       <div class="grid-2">
         <div>
           <label>Kode Room</label>
-          <input id="roomCodeInput" value="CAPSA-101" placeholder="Contoh: CAPSA-101" />
+          <input id="roomCodeInput" value="CAPSA-101" placeholder="Contoh: CAPSA-101 atau CAPSA-102" />
         </div>
         <div>
           <label>Nama Kamu di Room</label>
@@ -375,6 +375,7 @@
         <button class="action" id="joinRoomBtn">Masuk / Pantau Room</button>
         <button class="secondary" id="toggleShowdownBtn">Buka Semua Kartu (Showdown)</button>
         <button class="secondary" id="newRoundBtn">Ronde Baru (Reset Deck 52)</button>
+        <button class="danger-btn" id="resetPlayersBtn">Reset Pemain Room</button>
       </div>
       <div id="roomStatus" class="alert warn">Belum terhubung ke Room. Klik "Masuk / Pantau Room" untuk sinkronisasi multi-HP (maks. 4 pemain).</div>
       <div id="roomPlayersList"></div>
@@ -512,9 +513,8 @@
     let selectedCodes = [];
     let pendingRank = null;
 
-    // Status tarik & lepas kartu di ronde aktif
-    let drawUsedCount = 0;         // Maksimal 2x tarik/acak per ronde
-    let needsReleaseFirst = false; // True setelah punya kartu & belum melepas kartu untuk tarik ulang
+    let drawUsedCount = 0;
+    let needsReleaseFirst = false;
     let markedToRelease = new Set();
 
     function isFirebaseConfigured() {
@@ -558,6 +558,20 @@
       const suit = code.slice(-1);
       const rankStr = code.slice(0, -1);
       return `${rankStr}${SUIT_SYM[suit] || suit}`;
+    }
+
+    function resetLocalRoundState(clearCards = true) {
+      drawUsedCount = 0;
+      needsReleaseFirst = false;
+      markedToRelease.clear();
+      if (clearCards) {
+        selectedCodes = [];
+        pendingRank = null;
+        currentPickedArrangement = null;
+        syncPickedToInput();
+        document.getElementById('solverResults').innerHTML = '';
+      }
+      updateDrawAndReleaseUI();
     }
 
     function updateDrawAndReleaseUI() {
@@ -637,7 +651,6 @@
       }
     }
 
-    // Melepas kartu yang ditandai kembali ke deck 52 agar tombol Tarik Kartu aktif kembali
     document.getElementById('releaseSelectedBtn').addEventListener('click', async () => {
       const statusEl = document.getElementById('solverStatus');
       statusEl.style.display = 'block';
@@ -654,7 +667,6 @@
       currentPickedArrangement = null;
       document.getElementById('solverResults').innerHTML = '';
 
-      // Jika sudah melepas kartu (sebagian atau semua), tombol tarik aktif lagi jika jatah tarik masih ada
       needsReleaseFirst = false;
       syncPickedToInput();
       updateDrawAndReleaseUI();
@@ -671,7 +683,6 @@
       statusEl.textContent = `${releasedCount} kartu dilepas ke deck. Tersisa ${selectedCodes.length} kartu di tangan — klik tombol Tarik untuk mengambil ${13 - selectedCodes.length} kartu pengganti.`;
     });
 
-    // Mengumpulkan semua kartu yang sedang dipegang/dikunci pemain lain di Room (aturan ketat 52 kartu)
     function getAllOccupiedCodesByOthers(roomData, myPlayerKey) {
       const occupied = new Set();
       if (!roomData || !roomData.players) return occupied;
@@ -1032,7 +1043,6 @@
       });
     });
 
-    // TARIK KARTU: MAKS. 2X PER RONDE, WAJIB LEPAS KARTU DULU JIKA INGIN TARIK ULANG, & ANTI-KEMBAR 52 KARTU KETAT
     document.getElementById('drawBtn').addEventListener('click', async () => {
       const statusEl = document.getElementById('solverStatus');
       statusEl.style.display = 'block';
@@ -1200,12 +1210,17 @@
       latestRoomData = data;
       const listEl = document.getElementById('roomPlayersList');
       if (!data || !data.players) {
-        listEl.innerHTML = '<div class="alert warn">Belum ada pemain di Room ini (maksimal 4 pemain).</div>';
+        listEl.innerHTML = '<div class="alert warn">Belum ada pemain di Room ini (0 / 4 pemain).</div>';
         return;
       }
 
       const showdown = Boolean(data.showdown);
       const playersArr = Object.values(data.players).slice(0, MAX_PLAYERS_PER_ROOM);
+      if (playersArr.length === 0) {
+        listEl.innerHTML = '<div class="alert warn">Belum ada pemain di Room ini (0 / 4 pemain).</div>';
+        return;
+      }
+
       const readyCount = playersArr.filter(pl => pl.hasSubmitted || Boolean(pl.topText)).length;
 
       let totalHeldOrLocked = 0;
@@ -1267,6 +1282,22 @@
       }
     }
 
+    // Jika kode Room diketik/diganti, reset status lokal ronde & tampilkan data Room yang baru
+    document.getElementById('roomCodeInput').addEventListener('change', async () => {
+      resetLocalRoundState(true);
+      const statusEl = document.getElementById('roomStatus');
+      const roomCode = getCleanRoomCode();
+      if (!isFirebaseConfigured()) return;
+      try {
+        const data = await fetchRoomData(roomCode);
+        renderRoomUI(data);
+        statusEl.className = 'alert warn';
+        statusEl.textContent = `Kode Room diganti ke ${roomCode}. Klik "Masuk / Pantau Room" untuk bergabung ke Room ini.`;
+      } catch (e) {
+        // Abaikan error sementara
+      }
+    });
+
     document.getElementById('joinRoomBtn').addEventListener('click', async () => {
       const statusEl = document.getElementById('roomStatus');
       const roomCode = getCleanRoomCode();
@@ -1325,15 +1356,7 @@
     });
 
     document.getElementById('newRoundBtn').addEventListener('click', async () => {
-      drawUsedCount = 0;
-      needsReleaseFirst = false;
-      markedToRelease.clear();
-      selectedCodes = [];
-      pendingRank = null;
-      currentPickedArrangement = null;
-      syncPickedToInput();
-      updateDrawAndReleaseUI();
-      document.getElementById('solverResults').innerHTML = '';
+      resetLocalRoundState(true);
 
       const statusEl = document.getElementById('roomStatus');
       const roomCode = getCleanRoomCode();
@@ -1373,6 +1396,39 @@
       } catch (err) {
         statusEl.className = 'alert err';
         statusEl.textContent = 'Gagal memulai ronde baru: ' + err.message;
+      }
+    });
+
+    // Tombol Reset Pemain Room: menghapus seluruh daftar pemain di Room aktif
+    document.getElementById('resetPlayersBtn').addEventListener('click', async () => {
+      const statusEl = document.getElementById('roomStatus');
+      const roomCode = getCleanRoomCode();
+
+      resetLocalRoundState(true);
+
+      if (!isFirebaseConfigured()) {
+        renderRoomUI(null);
+        statusEl.className = 'alert ok';
+        statusEl.textContent = `Daftar pemain di Room ${roomCode} di-reset (mode lokal).`;
+        return;
+      }
+
+      try {
+        await fetch(`${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/players.json`, {
+          method: 'DELETE'
+        });
+        await fetch(`${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/showdown.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(false)
+        });
+        renderRoomUI(null);
+        statusEl.className = 'alert ok';
+        statusEl.textContent = `Semua pemain di Room ${roomCode} berhasil di-reset (0/4 pemain). Klik "Masuk / Pantau Room" untuk masuk kembali.`;
+        await refreshRoomLoop();
+      } catch (err) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = 'Gagal mereset pemain Room: ' + err.message;
       }
     });
 
