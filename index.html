@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tap 2 Langkah, Deck 52 Ketat &amp; Tukar Kartu</title>
+  <title>Capsa Susun Assistant - Tap 2 Langkah, Deck 52 Ketat, Susun Manual &amp; Rincian Poin</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -24,7 +24,7 @@
     body {
       font-family: Arial, sans-serif;
       margin: 0 auto;
-      max-width: 900px;
+      max-width: 920px;
       padding: 14px;
       background: var(--bg);
       color: var(--text);
@@ -238,6 +238,63 @@
       font-size: 13px;
       color: var(--muted);
     }
+    .manual-box {
+      margin-top: 14px;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+    }
+    .manual-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+    .manual-row-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    .manual-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .manual-card-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .pool-card-btn {
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .pool-card-btn.red-suit { color: #b91c1c; }
+    .pool-card-btn.in-row {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1e3a8a;
+    }
+    .pool-card-btn.in-row.red-suit {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #991b1b;
+    }
     .rec-card {
       border: 1px solid #bfdbfe;
       background: #eff6ff;
@@ -332,6 +389,43 @@
       font-size: 12px;
       white-space: nowrap;
     }
+    /* Highlight warna berbeda per jenis kombinasi */
+    .hl-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 12px;
+      margin: 2px 0;
+      border: 1px solid transparent;
+    }
+    .hl-10, .hl-9 { background: #fce7f3; color: #9d174d; border-color: #f9a8d4; } /* Straight Flush / Royal */
+    .hl-8 { background: #fee2e2; color: #991b1b; border-color: #fca5a5; } /* Four of a Kind */
+    .hl-7 { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; } /* Full House */
+    .hl-6 { background: #cffafe; color: #155e75; border-color: #67e8f9; } /* Flush */
+    .hl-5 { background: #dcfce7; color: #166534; border-color: #86efac; } /* Straight */
+    .hl-4 { background: #ffedd5; color: #9a3412; border-color: #fdba74; } /* Tris */
+    .hl-3 { background: #fef9c3; color: #854d0e; border-color: #fde047; } /* Two Pair */
+    .hl-2 { background: #dbeafe; color: #1e40af; border-color: #93c5fd; } /* Pair */
+    .hl-1 { background: #f1f5f9; color: #334155; border-color: #cbd5e1; } /* High Card */
+
+    .card-sym-token {
+      display: inline-block;
+      font-weight: bold;
+      margin-right: 4px;
+    }
+    .card-sym-token.red-suit {
+      color: #dc2626;
+    }
+    .pts-plus { color: #15803d; font-weight: bold; font-size: 16px; }
+    .pts-minus { color: #b91c1c; font-weight: bold; font-size: 16px; }
+    .pts-zero { color: #475569; font-weight: bold; font-size: 16px; }
+    .pts-breakdown {
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #334155;
+    }
     .alert {
       margin-top: 12px;
       padding: 12px;
@@ -343,7 +437,7 @@
     .alert.err { background: var(--danger-bg); color: var(--danger-tx); }
     .alert.warn { background: var(--warn-bg); color: var(--warn-tx); }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
-    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }
     th { background: #f8fafc; }
     small { color: var(--muted); }
   </style>
@@ -357,7 +451,7 @@
     <button class="tab-btn" data-tab="scoreTab">2. Hitung Poin Ronde</button>
   </div>
 
-  <!-- TAB 1: TAP 2 LANGKAH + SOLVER + ROOM MULTI-HP -->
+  <!-- TAB 1: TAP 2 LANGKAH + SOLVER + MANUAL + ROOM MULTI-HP -->
   <div id="solverTab" class="panel active">
     <div class="box">
       <h3 style="margin:0 0 8px;">Koneksi Room Multi-HP (Maksimal 4 Pemain)</h3>
@@ -427,6 +521,55 @@
       <div class="btn-row">
         <button class="action" id="solveBtn">Cari Rekomendasi Susunan</button>
         <button class="action" id="sendToRoomBtn" style="background:#0f766e;">Kirim Susunan ke Room</button>
+      </div>
+
+      <!-- OPSI SUSUN KARTU SENDIRI (TANPA REKOMENDASI SISTEM) -->
+      <div class="manual-box">
+        <div class="manual-title">Susun Kartu Sendiri (Tanpa Rekomendasi Sistem)</div>
+        <small>Pilih target baris di bawah, lalu tap kartu dari 13 kartu aktifmu untuk memasukkannya secara manual ke baris <b>Atas (3)</b>, <b>Tengah (5)</b>, dan <b>Bawah (5)</b>.</small>
+
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" class="action" id="targetTopBtn" onclick="setManualTarget('top')">Target: Atas (3)</button>
+          <button type="button" class="secondary" id="targetMidBtn" onclick="setManualTarget('middle')">Target: Tengah (5)</button>
+          <button type="button" class="secondary" id="targetBotBtn" onclick="setManualTarget('bottom')">Target: Bawah (5)</button>
+          <button type="button" class="secondary" id="clearManualBtn">Kosongkan Susunan Manual</button>
+        </div>
+
+        <div style="margin-top:8px;font-size:12px;font-weight:bold;color:#334155;">Kartu 13 Kamu (tap untuk pindah ke baris target):</div>
+        <div id="manualCardPool" class="manual-card-pool">
+          <small>Lengkapi atau tarik 13 kartu terlebih dahulu.</small>
+        </div>
+
+        <div class="manual-row-box">
+          <div class="manual-row-head">
+            <span>Baris Atas (<span id="manualTopCount">0</span>/3)</span>
+            <span id="manualTopEval"></span>
+          </div>
+          <div id="manualTopCards" class="visual-hand hand-3"></div>
+        </div>
+
+        <div class="manual-row-box">
+          <div class="manual-row-head">
+            <span>Baris Tengah (<span id="manualMidCount">0</span>/5)</span>
+            <span id="manualMidEval"></span>
+          </div>
+          <div id="manualMidCards" class="visual-hand"></div>
+        </div>
+
+        <div class="manual-row-box">
+          <div class="manual-row-head">
+            <span>Baris Bawah (<span id="manualBotCount">0</span>/5)</span>
+            <span id="manualBotEval"></span>
+          </div>
+          <div id="manualBotCards" class="visual-hand"></div>
+        </div>
+
+        <div id="manualStatusText" class="alert warn" style="display:none;"></div>
+
+        <div class="btn-row">
+          <button type="button" class="action" id="useManualBtn">Jadikan Susunan Sendiri Ini Pilihan</button>
+          <button type="button" class="action" id="sendManualDirectBtn" style="background:#0f766e;">Kirim Susunan Sendiri ke Room</button>
+        </div>
       </div>
 
       <div id="solverStatus" class="alert" style="display:none;"></div>
@@ -517,6 +660,14 @@
     let needsReleaseFirst = false;
     let markedToRelease = new Set();
 
+    // State susun sendiri (manual)
+    let manualTargetRow = 'top'; // 'top' | 'middle' | 'bottom'
+    let manualRows = {
+      top: [],
+      middle: [],
+      bottom: []
+    };
+
     function isFirebaseConfigured() {
       return FIREBASE_DB_URL && !FIREBASE_DB_URL.includes('PASTE_FIREBASE_DATABASE_URL');
     }
@@ -555,9 +706,31 @@
     }
 
     function formatCodeLabel(code) {
-      const suit = code.slice(-1);
-      const rankStr = code.slice(0, -1);
+      const clean = String(code).trim().toUpperCase();
+      const suit = clean.slice(-1);
+      const rankStr = clean.slice(0, -1);
       return `${rankStr}${SUIT_SYM[suit] || suit}`;
+    }
+
+    function formatCardTokensHtml(cardsOrCodes) {
+      const list = Array.isArray(cardsOrCodes) ? cardsOrCodes : [];
+      return list.map(item => {
+        const code = typeof item === 'string' ? item.toUpperCase() : item.code;
+        const isRed = code.endsWith('H') || code.endsWith('D');
+        return `<span class="card-sym-token ${isRed ? 'red-suit' : ''}">${formatCodeLabel(code)}</span>`;
+      }).join(' ');
+    }
+
+    function formatHandTextWithSymbols(text) {
+      if (!text) return '';
+      const tokens = String(text).trim().split(/[\s,]+/).filter(Boolean);
+      return formatCardTokensHtml(tokens);
+    }
+
+    function renderComboHighlightBadge(evalObj) {
+      if (!evalObj) return '';
+      const cat = evalObj.cat || 1;
+      return `<span class="hl-badge hl-${cat}">${evalObj.nama}</span>`;
     }
 
     function resetLocalRoundState(clearCards = true) {
@@ -568,7 +741,9 @@
         selectedCodes = [];
         pendingRank = null;
         currentPickedArrangement = null;
+        manualRows = { top: [], middle: [], bottom: [] };
         syncPickedToInput();
+        renderManualBuilder();
         document.getElementById('solverResults').innerHTML = '';
       }
       updateDrawAndReleaseUI();
@@ -668,6 +843,7 @@
       document.getElementById('solverResults').innerHTML = '';
 
       needsReleaseFirst = false;
+      syncManualRowsWithAvailableCodes();
       syncPickedToInput();
       updateDrawAndReleaseUI();
 
@@ -720,7 +896,7 @@
     }
 
     function renderVisualCards(cards) {
-      if (!Array.isArray(cards)) return '';
+      if (!Array.isArray(cards) || cards.length === 0) return '<small>Belum ada kartu di baris ini.</small>';
       return cards.map(c => {
         const rankStr = RANK_NAME[c.rank];
         const sym = SUIT_SYM[c.suit];
@@ -734,6 +910,165 @@
         `;
       }).join('');
     }
+
+    // --- SUSUN KARTU SENDIRI (MANUAL) ---
+    function syncManualRowsWithAvailableCodes() {
+      const allowed = new Set(selectedCodes);
+      for (const r of ['top', 'middle', 'bottom']) {
+        manualRows[r] = manualRows[r].filter(code => allowed.has(code));
+      }
+    }
+
+    window.setManualTarget = function(rowKey) {
+      manualTargetRow = rowKey;
+      document.getElementById('targetTopBtn').className = rowKey === 'top' ? 'action' : 'secondary';
+      document.getElementById('targetMidBtn').className = rowKey === 'middle' ? 'action' : 'secondary';
+      document.getElementById('targetBotBtn').className = rowKey === 'bottom' ? 'action' : 'secondary';
+    };
+
+    function findRowOfCode(code) {
+      for (const r of ['top', 'middle', 'bottom']) {
+        if (manualRows[r].includes(code)) return r;
+      }
+      return null;
+    }
+
+    window.toggleManualCard = function(code) {
+      const currentRow = findRowOfCode(code);
+      if (currentRow) {
+        manualRows[currentRow] = manualRows[currentRow].filter(c => c !== code);
+        renderManualBuilder();
+        return;
+      }
+
+      const maxCap = manualTargetRow === 'top' ? 3 : 5;
+      if (manualRows[manualTargetRow].length >= maxCap) {
+        const label = manualTargetRow === 'top' ? 'Atas (3)' : (manualTargetRow === 'middle' ? 'Tengah (5)' : 'Bawah (5)');
+        const statusEl = document.getElementById('manualStatusText');
+        statusEl.style.display = 'block';
+        statusEl.className = 'alert warn';
+        statusEl.textContent = `Baris ${label} sudah penuh (${maxCap} kartu). Tap kartu di baris tersebut untuk melepasnya atau pilih baris target lain.`;
+        return;
+      }
+
+      manualRows[manualTargetRow].push(code);
+      renderManualBuilder();
+    };
+
+    function buildManualArrangementIfComplete() {
+      if (
+        manualRows.top.length !== 3 ||
+        manualRows.middle.length !== 5 ||
+        manualRows.bottom.length !== 5
+      ) {
+        return { error: 'Lengkapi dulu 3 kartu Atas, 5 kartu Tengah, dan 5 kartu Bawah.' };
+      }
+
+      const allCodes = [...manualRows.top, ...manualRows.middle, ...manualRows.bottom];
+      if (new Set(allCodes).size !== 13) {
+        return { error: 'Ada kartu duplikat pada susunan manual.' };
+      }
+
+      const topCards = manualRows.top.map(parseCard);
+      const midCards = manualRows.middle.map(parseCard);
+      const botCards = manualRows.bottom.map(parseCard);
+
+      const evalTop = evalHand(topCards);
+      const evalMid = evalHand(midCards);
+      const evalBot = evalHand(botCards);
+      const isValidOrder = evalBot.skor > evalMid.skor && evalMid.skor > evalTop.skor;
+
+      return {
+        item: {
+          top: topCards,
+          middle: midCards,
+          bottom: botCards,
+          evalTop,
+          evalMid,
+          evalBot
+        },
+        isValidOrder
+      };
+    }
+
+    function renderManualBuilder() {
+      syncManualRowsWithAvailableCodes();
+      const poolEl = document.getElementById('manualCardPool');
+      const statusEl = document.getElementById('manualStatusText');
+
+      if (selectedCodes.length === 0) {
+        poolEl.innerHTML = '<small>Belum ada kartu di 13 Kartu Aktif.</small>';
+      } else {
+        poolEl.innerHTML = selectedCodes.map(code => {
+          const isRed = code.endsWith('H') || code.endsWith('D');
+          const rowFound = findRowOfCode(code);
+          const rowTag = rowFound === 'top' ? ' [Atas]' : (rowFound === 'middle' ? ' [Tengah]' : (rowFound === 'bottom' ? ' [Bawah]' : ''));
+          return `<button type="button" class="pool-card-btn ${isRed ? 'red-suit' : ''} ${rowFound ? 'in-row' : ''}" onclick="toggleManualCard('${code}')">${formatCodeLabel(code)}${rowTag}</button>`;
+        }).join('');
+      }
+
+      document.getElementById('manualTopCount').textContent = String(manualRows.top.length);
+      document.getElementById('manualMidCount').textContent = String(manualRows.middle.length);
+      document.getElementById('manualBotCount').textContent = String(manualRows.bottom.length);
+
+      document.getElementById('manualTopCards').innerHTML = renderVisualCards(manualRows.top.map(parseCard));
+      document.getElementById('manualMidCards').innerHTML = renderVisualCards(manualRows.middle.map(parseCard));
+      document.getElementById('manualBotCards').innerHTML = renderVisualCards(manualRows.bottom.map(parseCard));
+
+      document.getElementById('manualTopEval').innerHTML = manualRows.top.length === 3 ? renderComboHighlightBadge(evalHand(manualRows.top.map(parseCard))) : '';
+      document.getElementById('manualMidEval').innerHTML = manualRows.middle.length === 5 ? renderComboHighlightBadge(evalHand(manualRows.middle.map(parseCard))) : '';
+      document.getElementById('manualBotEval').innerHTML = manualRows.bottom.length === 5 ? renderComboHighlightBadge(evalHand(manualRows.bottom.map(parseCard))) : '';
+
+      const built = buildManualArrangementIfComplete();
+      if (built.error) {
+        statusEl.style.display = 'none';
+      } else if (!built.isValidOrder) {
+        statusEl.style.display = 'block';
+        statusEl.className = 'alert warn';
+        statusEl.textContent = 'Peringatan urutan: Baris Bawah harus lebih kuat dari Tengah, dan Tengah lebih kuat dari Atas (jika tetap dikirim akan tercatat FOULED).';
+      } else {
+        statusEl.style.display = 'block';
+        statusEl.className = 'alert ok';
+        statusEl.textContent = 'Susunan manual 13 kartu valid (Bawah > Tengah > Atas). Siap dijadikan pilihan atau dikirim ke Room.';
+      }
+    }
+
+    document.getElementById('clearManualBtn').addEventListener('click', () => {
+      manualRows = { top: [], middle: [], bottom: [] };
+      document.getElementById('manualStatusText').style.display = 'none';
+      renderManualBuilder();
+    });
+
+    document.getElementById('useManualBtn').addEventListener('click', () => {
+      const built = buildManualArrangementIfComplete();
+      const statusEl = document.getElementById('solverStatus');
+      statusEl.style.display = 'block';
+
+      if (built.error) {
+        statusEl.className = 'alert err';
+        statusEl.textContent = built.error;
+        return;
+      }
+
+      currentPickedArrangement = built.item;
+      statusEl.className = built.isValidOrder ? 'alert ok' : 'alert warn';
+      statusEl.textContent = built.isValidOrder
+        ? 'Susunan manual kamu dijadikan pilihan aktif. Klik "Kirim Susunan ke Room" untuk mengirimnya.'
+        : 'Susunan manual kamu dijadikan pilihan aktif (urutan Bawah > Tengah > Atas belum terpenuhi / FOULED).';
+    });
+
+    document.getElementById('sendManualDirectBtn').addEventListener('click', () => {
+      const built = buildManualArrangementIfComplete();
+      const statusEl = document.getElementById('solverStatus');
+      if (built.error) {
+        statusEl.style.display = 'block';
+        statusEl.className = 'alert err';
+        statusEl.textContent = built.error;
+        return;
+      }
+      currentPickedArrangement = built.item;
+      document.getElementById('sendToRoomBtn').click();
+    });
 
     function renderRankAndSuitButtons() {
       const usedSet = new Set(selectedCodes);
@@ -828,8 +1163,10 @@
     window.removeAt = function(idx) {
       selectedCodes.splice(idx, 1);
       markedToRelease.clear();
+      syncManualRowsWithAvailableCodes();
       syncPickedToInput();
       updateDrawAndReleaseUI();
+      renderManualBuilder();
     };
 
     function syncPickedToInput() {
@@ -837,6 +1174,7 @@
       renderSelectedTray();
       renderRankAndSuitButtons();
       updateDrawAndReleaseUI();
+      renderManualBuilder();
     }
 
     document.getElementById('undoBtn').addEventListener('click', () => {
@@ -848,8 +1186,10 @@
       if (selectedCodes.length > 0) {
         selectedCodes.pop();
         markedToRelease.clear();
+        syncManualRowsWithAvailableCodes();
         syncPickedToInput();
         updateDrawAndReleaseUI();
+        renderManualBuilder();
       }
     });
 
@@ -858,8 +1198,10 @@
       pendingRank = null;
       markedToRelease.clear();
       needsReleaseFirst = false;
+      manualRows = { top: [], middle: [], bottom: [] };
       syncPickedToInput();
       updateDrawAndReleaseUI();
+      renderManualBuilder();
       document.getElementById('solverResults').innerHTML = '';
       document.getElementById('solverStatus').style.display = 'none';
     });
@@ -881,8 +1223,10 @@
       selectedCodes = next;
       pendingRank = null;
       markedToRelease.clear();
+      syncManualRowsWithAvailableCodes();
       syncPickedToInput();
       updateDrawAndReleaseUI();
+      renderManualBuilder();
     });
 
     // --- EVALUATOR & SOLVER ---
@@ -1158,7 +1502,7 @@
             <div class="board-row">
               <div class="board-row-head">
                 <span>Atas (3)</span>
-                <span class="badge">${p.item.evalTop.nama}</span>
+                ${renderComboHighlightBadge(p.item.evalTop)}
               </div>
               <div class="visual-hand hand-3">${renderVisualCards(p.item.top)}</div>
             </div>
@@ -1166,7 +1510,7 @@
             <div class="board-row">
               <div class="board-row-head">
                 <span>Tengah (5)</span>
-                <span class="badge">${p.item.evalMid.nama}</span>
+                ${renderComboHighlightBadge(p.item.evalMid)}
               </div>
               <div class="visual-hand">${renderVisualCards(p.item.middle)}</div>
             </div>
@@ -1174,7 +1518,7 @@
             <div class="board-row">
               <div class="board-row-head">
                 <span>Bawah (5)</span>
-                <span class="badge">${p.item.evalBot.nama}</span>
+                ${renderComboHighlightBadge(p.item.evalBot)}
               </div>
               <div class="visual-hand">${renderVisualCards(p.item.bottom)}</div>
             </div>
@@ -1256,7 +1600,7 @@
               const detailCell = !isSubmitted
                 ? '<i>Belum mengirim kartu</i>'
                 : (showdown
-                  ? `Atas: ${pl.topText} | Tengah: ${pl.midText} | Bawah: ${pl.botText}`
+                  ? `Atas: ${formatHandTextWithSymbols(pl.topText)}<br>Tengah: ${formatHandTextWithSymbols(pl.midText)}<br>Bawah: ${formatHandTextWithSymbols(pl.botText)}`
                   : '<i>Disembunyikan sampai Showdown</i>');
               return `
                 <tr>
@@ -1282,7 +1626,6 @@
       }
     }
 
-    // Jika kode Room diketik/diganti, reset status lokal ronde & tampilkan data Room yang baru
     document.getElementById('roomCodeInput').addEventListener('change', async () => {
       resetLocalRoundState(true);
       const statusEl = document.getElementById('roomStatus');
@@ -1399,7 +1742,6 @@
       }
     });
 
-    // Tombol Reset Pemain Room: menghapus seluruh daftar pemain di Room aktif
     document.getElementById('resetPlayersBtn').addEventListener('click', async () => {
       const statusEl = document.getElementById('roomStatus');
       const roomCode = getCleanRoomCode();
@@ -1447,7 +1789,7 @@
       }
       if (!currentPickedArrangement) {
         statusEl.className = 'alert err';
-        statusEl.textContent = 'Cari rekomendasi susunan terlebih dahulu (klik "Cari Rekomendasi Susunan" atau "Tarik Kartu").';
+        statusEl.textContent = 'Pilih atau cari susunan terlebih dahulu (klik "Cari Rekomendasi Susunan" atau "Jadikan Susunan Sendiri Ini Pilihan").';
         return;
       }
 
@@ -1512,7 +1854,7 @@
       await refreshRoomLoop();
     });
 
-    // --- KALKULATOR POIN ---
+    // --- KALKULATOR POIN + SIMBOL GAMBAR + RINCIAN PLUS/MINUS + HIGHLIGHT WARNA ---
     function renderPlayerInputs(count, sampleData = null) {
       const clampedCount = Math.min(Math.max(Number(count) || 2, 2), MAX_PLAYERS_PER_ROOM);
       const wrap = document.getElementById('playersInputs');
@@ -1606,7 +1948,19 @@
           const eMid = evalHand(mids[i]);
           const eBot = evalHand(bots[i]);
           const fouled = !(eBot.skor > eMid.skor && eMid.skor > eTop.skor);
-          players.push({ name: names[i], eTop, eMid, eBot, fouled, poin: 0, scoopCount: 0 });
+          players.push({
+            name: names[i],
+            topCards: tops[i],
+            midCards: mids[i],
+            botCards: bots[i],
+            eTop,
+            eMid,
+            eBot,
+            fouled,
+            poin: 0,
+            scoopCount: 0,
+            details: []
+          });
         }
 
         for (let i = 0; i < n; i++) {
@@ -1614,15 +1968,23 @@
             const A = players[i];
             const B = players[j];
 
-            if (A.fouled && B.fouled) continue;
+            if (A.fouled && B.fouled) {
+              A.details.push(`${B.name}: 0 (sama-sama Fouled)`);
+              B.details.push(`${A.name}: 0 (sama-sama Fouled)`);
+              continue;
+            }
             if (A.fouled && !B.fouled) {
-              B.poin += 6;
               A.poin -= 6;
+              B.poin += 6;
+              A.details.push(`${B.name}: -6 (Fouled)`);
+              B.details.push(`${A.name}: +6 (Lawan Fouled)`);
               continue;
             }
             if (B.fouled && !A.fouled) {
               A.poin += 6;
               B.poin -= 6;
+              A.details.push(`${B.name}: +6 (Lawan Fouled)`);
+              B.details.push(`${A.name}: -6 (Fouled)`);
               continue;
             }
 
@@ -1631,16 +1993,27 @@
             const rBot = compareRow(A.eBot, B.eBot);
 
             let netA = rTop + rMid + rBot;
+            let noteA = '';
+            let noteB = '';
+
             if (rTop === 1 && rMid === 1 && rBot === 1) {
               netA = 6;
               A.scoopCount += 1;
+              noteA = 'Scoop';
+              noteB = 'Kena Scoop';
             } else if (rTop === -1 && rMid === -1 && rBot === -1) {
               netA = -6;
               B.scoopCount += 1;
+              noteA = 'Kena Scoop';
+              noteB = 'Scoop';
             }
 
             A.poin += netA;
             B.poin -= netA;
+
+            const fmtDelta = (val) => val > 0 ? `+${val}` : `${val}`;
+            A.details.push(`${B.name}: ${fmtDelta(netA)}${noteA ? ` (${noteA})` : ''}`);
+            B.details.push(`${A.name}: ${fmtDelta(-netA)}${noteB ? ` (${noteB})` : ''}`);
           }
         }
 
@@ -1650,19 +2023,33 @@
               <tr>
                 <th>Pemain</th>
                 <th>Status</th>
-                <th>Atas / Tengah / Bawah</th>
-                <th>Poin Ronde</th>
+                <th>Atas / Tengah / Bawah &amp; Kartu</th>
+                <th>Poin Ronde &amp; Rincian</th>
               </tr>
             </thead>
             <tbody>
-              ${players.map(p => `
-                <tr>
-                  <td><b>${p.name}</b> ${p.scoopCount > 0 ? `<span class="badge">Scoop x${p.scoopCount}</span>` : ''}</td>
-                  <td>${p.fouled ? '<span style="color:#b91c1c;font-weight:bold;">FOULED</span>' : 'Valid'}</td>
-                  <td>${p.eTop.nama} | ${p.eMid.nama} | ${p.eBot.nama}</td>
-                  <td><b>${p.poin > 0 ? '+' + p.poin : p.poin}</b></td>
-                </tr>
-              `).join('')}
+              ${players.map(p => {
+                const totalClass = p.poin > 0 ? 'pts-plus' : (p.poin < 0 ? 'pts-minus' : 'pts-zero');
+                const totalStr = p.poin > 0 ? `+${p.poin}` : `${p.poin}`;
+                return `
+                  <tr>
+                    <td>
+                      <b>${p.name}</b>
+                      ${p.scoopCount > 0 ? `<br><span class="badge">Scoop x${p.scoopCount}</span>` : ''}
+                    </td>
+                    <td>${p.fouled ? '<span style="color:#b91c1c;font-weight:bold;">FOULED</span>' : '<span style="color:#15803d;font-weight:bold;">Valid</span>'}</td>
+                    <td>
+                      <div><b>Atas:</b> ${renderComboHighlightBadge(p.eTop)} <small>${formatCardTokensHtml(p.topCards)}</small></div>
+                      <div style="margin-top:4px;"><b>Tengah:</b> ${renderComboHighlightBadge(p.eMid)} <small>${formatCardTokensHtml(p.midCards)}</small></div>
+                      <div style="margin-top:4px;"><b>Bawah:</b> ${renderComboHighlightBadge(p.eBot)} <small>${formatCardTokensHtml(p.botCards)}</small></div>
+                    </td>
+                    <td>
+                      <div class="${totalClass}">${totalStr}</div>
+                      <div class="pts-breakdown">${p.details.join('<br>')}</div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
           </table>
         `;
@@ -1674,6 +2061,7 @@
     renderRankAndSuitButtons();
     renderSelectedTray();
     updateDrawAndReleaseUI();
+    renderManualBuilder();
     renderPlayerInputs(4);
   </script>
 </body>
