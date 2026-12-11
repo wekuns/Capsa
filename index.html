@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Capsa Susun Assistant - Tap 2 Langkah, Kartu Asli &amp; Anti-Kembar Ronde</title>
+  <title>Capsa Susun Assistant - Tap 2 Langkah, Deck 52 Ketat &amp; Tukar Kartu</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -83,6 +83,16 @@
       cursor: pointer;
       font-size: 14px;
     }
+    button.danger-btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #dc2626;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
     button:disabled {
       opacity: 0.4;
       cursor: not-allowed;
@@ -100,18 +110,42 @@
       margin-top: 10px;
     }
     .step-text { font-weight: bold; color: #1e3a8a; font-size: 14px; }
-    .roll-choices {
+    .discard-box {
       margin-top: 10px;
-      padding: 10px;
-      background: #f8fafc;
-      border: 1px dashed #94a3b8;
+      padding: 12px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
       border-radius: 10px;
     }
-    .roll-choices-title {
+    .discard-title {
       font-size: 13px;
       font-weight: bold;
-      color: #334155;
-      margin-bottom: 8px;
+      color: #78350f;
+      margin-bottom: 6px;
+    }
+    .discard-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .discard-chip {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+    }
+    .discard-chip.red-suit { color: #b91c1c; }
+    .discard-chip.marked {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+      text-decoration: line-through;
     }
     .picker-label {
       font-size: 13px;
@@ -141,6 +175,10 @@
       background: var(--primary);
       color: #fff;
       border-color: var(--primary);
+    }
+    .rank-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
     }
     .suit-grid {
       display: grid;
@@ -312,7 +350,7 @@
 </head>
 <body>
   <h1>Capsa Susun Assistant</h1>
-  <div class="sub">Aturan standar: <b>A tertinggi (14)</b>, <b>2 terendah (2)</b>, urutan wajib <b>Bawah &gt; Tengah &gt; Atas</b> (maksimal <b>4 pemain</b> per Room).</div>
+  <div class="sub">Aturan standar: <b>A tertinggi (14)</b>, <b>2 terendah (2)</b>, urutan wajib <b>Bawah &gt; Tengah &gt; Atas</b> (maksimal <b>4 pemain</b> per Room &amp; <b>1 deck 52 kartu ketat</b>).</div>
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="solverTab">1. Input Tap &amp; Room</button>
@@ -336,28 +374,36 @@
       <div class="btn-row">
         <button class="action" id="joinRoomBtn">Masuk / Pantau Room</button>
         <button class="secondary" id="toggleShowdownBtn">Buka Semua Kartu (Showdown)</button>
-        <button class="secondary" id="newRoundBtn">Ronde Baru (Reset Kartu)</button>
+        <button class="secondary" id="newRoundBtn">Ronde Baru (Reset Deck 52)</button>
       </div>
       <div id="roomStatus" class="alert warn">Belum terhubung ke Room. Klik "Masuk / Pantau Room" untuk sinkronisasi multi-HP (maks. 4 pemain).</div>
       <div id="roomPlayersList"></div>
     </div>
 
     <div class="box">
-      <h3 style="margin:0 0 6px;">Input Cepat Tap 2 Langkah &amp; Acak Tanpa Kartu Fisik</h3>
-      <small>Mode tanpa kartu fisik: tap <b>Acak 13 (Sisa 2x)</b> maksimal <b>2 kali</b> per ronde. Setiap kartu yang diambil di ronde ini dijaga <b>tidak ada yang kembar</b> (baik di tangan sendiri maupun antar-pemain di Room).</small>
+      <h3 style="margin:0 0 6px;">Input Cepat Tap 2 Langkah, Lepas Kartu &amp; Acak Tanpa Kartu Fisik</h3>
+      <small>Aturan ketat 52 kartu: setiap pemain punya maksimal <b>2x tarik/acak</b> per ronde. Jika ingin mengganti kartu setelah memegang kartu, pilih kartu yang dilepas lalu klik <b>Lepas Kartu Terpilih</b> agar tombol tarik aktif kembali.</small>
 
       <div class="step-banner">
         <div class="step-text" id="stepStatusText">Slot #1 dari 13 — Pilih Angka dulu</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="secondary" id="undoBtn">Undo</button>
           <button type="button" class="secondary" id="clearBtn">Reset</button>
-          <button type="button" class="action" id="random13Btn">Acak 13 (Sisa 2x)</button>
+          <button type="button" class="action" id="drawBtn">Tarik Kartu (Sisa 2x)</button>
         </div>
       </div>
 
-      <div id="rollHistoryBox" class="roll-choices" style="display:none;">
-        <div class="roll-choices-title">Pilihan Hasil Acak Ronde Ini (maks. 2x acak):</div>
-        <div id="rollChoicesButtons" class="btn-row" style="margin-top:0;"></div>
+      <!-- PANEL PILIH KARTU YANG INGIN DILEPAS -->
+      <div id="discardPanel" class="discard-box" style="display:none;">
+        <div class="discard-title">
+          Lepas / Tukar Sebagian Kartu (Ditandai: <span id="markedCountLabel">0</span> kartu)
+        </div>
+        <small>Tap kartu di bawah untuk menandai kartu mana saja yang ingin dilepas (misalnya 3 kartu saja), lalu klik <b>Lepas Kartu Terpilih</b>.</small>
+        <div id="discardChipsContainer" class="discard-chips"></div>
+        <div class="btn-row">
+          <button type="button" class="danger-btn" id="releaseSelectedBtn">Lepas Kartu Terpilih</button>
+          <button type="button" class="secondary" id="clearMarkedBtn">Batal Tandai</button>
+        </div>
       </div>
 
       <div class="picker-label">Langkah 1: Pilih Angka (kecil ke besar: 2 → A)</div>
@@ -375,7 +421,7 @@
       <div id="groupSummary" class="group-summary"></div>
 
       <label style="margin-top:12px;">13 Kartu Aktif</label>
-      <input id="hand13Input" placeholder="Terisi otomatis dari tap kartu atau Acak 13" />
+      <input id="hand13Input" placeholder="Terisi otomatis dari tap kartu atau Tarik Kartu" />
 
       <div class="btn-row">
         <button class="action" id="solveBtn">Cari Rekomendasi Susunan</button>
@@ -411,7 +457,7 @@
   <script>
     const FIREBASE_DB_URL = 'https://capsa-susun-room-default-rtdb.asia-southeast1.firebasedatabase.app';
     const MAX_PLAYERS_PER_ROOM = 4;
-    const MAX_RANDOM_ROLLS = 2;
+    const MAX_DRAWS_PER_ROUND = 2;
 
     const RANK_VAL = {
       '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
@@ -466,9 +512,10 @@
     let selectedCodes = [];
     let pendingRank = null;
 
-    // Riwayat acak pemain di ronde aktif (maksimal 2 kali)
-    let rollHistory = []; // array of string[] (masing-masing 13 kode kartu)
-    let activeRollIndex = -1;
+    // Status tarik & lepas kartu di ronde aktif
+    let drawUsedCount = 0;         // Maksimal 2x tarik/acak per ronde
+    let needsReleaseFirst = false; // True setelah punya kartu & belum melepas kartu untuk tarik ulang
+    let markedToRelease = new Set();
 
     function isFirebaseConfigured() {
       return FIREBASE_DB_URL && !FIREBASE_DB_URL.includes('PASTE_FIREBASE_DATABASE_URL');
@@ -513,63 +560,143 @@
       return `${rankStr}${SUIT_SYM[suit] || suit}`;
     }
 
-    function updateRandomButtonUI() {
-      const btn = document.getElementById('random13Btn');
-      const remaining = Math.max(0, MAX_RANDOM_ROLLS - rollHistory.length);
-      btn.textContent = `Acak 13 (Sisa ${remaining}x)`;
-      btn.disabled = remaining <= 0;
+    function updateDrawAndReleaseUI() {
+      const drawBtn = document.getElementById('drawBtn');
+      const remainingDraws = Math.max(0, MAX_DRAWS_PER_ROUND - drawUsedCount);
 
-      const box = document.getElementById('rollHistoryBox');
-      const choicesEl = document.getElementById('rollChoicesButtons');
-      if (rollHistory.length === 0) {
-        box.style.display = 'none';
-        choicesEl.innerHTML = '';
+      if (remainingDraws <= 0) {
+        drawBtn.textContent = 'Tarik Kartu (Habis 2/2)';
+        drawBtn.disabled = true;
+      } else if (needsReleaseFirst && selectedCodes.length > 0) {
+        drawBtn.textContent = `Lepas Dulu Baru Tarik (Sisa ${remainingDraws}x)`;
+        drawBtn.disabled = true;
+      } else {
+        const needed = Math.max(1, 13 - selectedCodes.length);
+        drawBtn.textContent = selectedCodes.length > 0 && selectedCodes.length < 13
+          ? `Tarik ${needed} Pengganti (Sisa ${remainingDraws}x)`
+          : `Tarik 13 Kartu (Sisa ${remainingDraws}x)`;
+        drawBtn.disabled = false;
+      }
+
+      const discardPanel = document.getElementById('discardPanel');
+      const chipsEl = document.getElementById('discardChipsContainer');
+      const countEl = document.getElementById('markedCountLabel');
+
+      if (selectedCodes.length === 0) {
+        discardPanel.style.display = 'none';
+        markedToRelease.clear();
         return;
       }
-      box.style.display = 'block';
-      choicesEl.innerHTML = rollHistory.map((codes, idx) => {
-        const isActive = activeRollIndex === idx;
-        return `<button type="button" class="${isActive ? 'action' : 'secondary'}" onclick="selectRollChoice(${idx})">Pilih Acakan #${idx + 1}</button>`;
+
+      discardPanel.style.display = 'block';
+      countEl.textContent = String(markedToRelease.size);
+      chipsEl.innerHTML = selectedCodes.map(code => {
+        const isRed = code.endsWith('H') || code.endsWith('D');
+        const isMarked = markedToRelease.has(code);
+        return `<button type="button" class="discard-chip ${isRed ? 'red-suit' : ''} ${isMarked ? 'marked' : ''}" onclick="toggleMarkRelease('${code}')">${formatCodeLabel(code)}</button>`;
       }).join('');
     }
 
-    window.selectRollChoice = function(idx) {
-      if (!rollHistory[idx]) return;
-      activeRollIndex = idx;
-      selectedCodes = [...rollHistory[idx]];
-      pendingRank = null;
-      syncPickedToInput();
-      updateRandomButtonUI();
-      document.getElementById('solveBtn').click();
+    window.toggleMarkRelease = function(code) {
+      if (markedToRelease.has(code)) {
+        markedToRelease.delete(code);
+      } else {
+        markedToRelease.add(code);
+      }
+      updateDrawAndReleaseUI();
     };
 
-    function resetLocalRollState() {
-      rollHistory = [];
-      activeRollIndex = -1;
-      updateRandomButtonUI();
+    document.getElementById('clearMarkedBtn').addEventListener('click', () => {
+      markedToRelease.clear();
+      updateDrawAndReleaseUI();
+    });
+
+    async function syncPlayerStateToRoom(extraFields = {}) {
+      const roomCode = getCleanRoomCode();
+      const playerName = document.getElementById('myNameInput').value.trim();
+      if (!isFirebaseConfigured() || !playerName || !roomCode) return;
+
+      try {
+        const playerUrl = `${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/players/${encodeURIComponent(getCleanPlayerKey(playerName))}.json`;
+        const curRes = await fetch(playerUrl);
+        const curObj = curRes.ok ? (await curRes.json()) || {} : {};
+        await fetch(playerUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...curObj,
+            name: playerName,
+            heldCodes: [...selectedCodes],
+            drawUsedCount,
+            updatedAt: Date.now(),
+            ...extraFields
+          })
+        });
+      } catch (e) {
+        // Abaikan error jaringan sementara
+      }
     }
 
-    // Mengumpulkan kartu yang sudah terpakai/diambil di Room pada ronde aktif
-    function getUsedCardsInRoom(roomData, myPlayerKey) {
-      const used = new Set();
-      if (!roomData || !roomData.players) return used;
+    // Melepas kartu yang ditandai kembali ke deck 52 agar tombol Tarik Kartu aktif kembali
+    document.getElementById('releaseSelectedBtn').addEventListener('click', async () => {
+      const statusEl = document.getElementById('solverStatus');
+      statusEl.style.display = 'block';
+
+      if (markedToRelease.size === 0) {
+        statusEl.className = 'alert warn';
+        statusEl.textContent = 'Pilih dulu minimal 1 kartu yang ingin dilepas.';
+        return;
+      }
+
+      const releasedCount = markedToRelease.size;
+      selectedCodes = selectedCodes.filter(c => !markedToRelease.has(c));
+      markedToRelease.clear();
+      currentPickedArrangement = null;
+      document.getElementById('solverResults').innerHTML = '';
+
+      // Jika sudah melepas kartu (sebagian atau semua), tombol tarik aktif lagi jika jatah tarik masih ada
+      needsReleaseFirst = false;
+      syncPickedToInput();
+      updateDrawAndReleaseUI();
+
+      await syncPlayerStateToRoom({
+        hasSubmitted: false,
+        lockedCodes: [...selectedCodes],
+        topText: '',
+        midText: '',
+        botText: ''
+      });
+
+      statusEl.className = 'alert ok';
+      statusEl.textContent = `${releasedCount} kartu dilepas ke deck. Tersisa ${selectedCodes.length} kartu di tangan — klik tombol Tarik untuk mengambil ${13 - selectedCodes.length} kartu pengganti.`;
+    });
+
+    // Mengumpulkan semua kartu yang sedang dipegang/dikunci pemain lain di Room (aturan ketat 52 kartu)
+    function getAllOccupiedCodesByOthers(roomData, myPlayerKey) {
+      const occupied = new Set();
+      if (!roomData || !roomData.players) return occupied;
 
       for (const [key, pl] of Object.entries(roomData.players)) {
-        if (key === myPlayerKey) continue; // Kartu milik sendiri sudah dikelola oleh rollHistory
+        if (key === myPlayerKey) continue;
 
+        if (Array.isArray(pl.heldCodes)) {
+          for (const c of pl.heldCodes) {
+            if (c) occupied.add(String(c).toUpperCase());
+          }
+        }
+        if (Array.isArray(pl.lockedCodes)) {
+          for (const c of pl.lockedCodes) {
+            if (c) occupied.add(String(c).toUpperCase());
+          }
+        }
         const handText = [pl.topText, pl.midText, pl.botText].filter(Boolean).join(' ');
         if (handText) {
           for (const tok of handText.trim().split(/[\s,]+/)) {
-            if (tok) used.add(tok.toUpperCase());
-          }
-        }
-        if (Array.isArray(pl.reservedCodes)) {
-          for (const c of pl.reservedCodes) {
-            if (c) used.add(String(c).toUpperCase());
+            if (tok) occupied.add(tok.toUpperCase());
           }
         }
       }
-      return used;
+      return occupied;
     }
 
     function renderPipsHtml(rank, sym) {
@@ -689,13 +816,16 @@
 
     window.removeAt = function(idx) {
       selectedCodes.splice(idx, 1);
+      markedToRelease.clear();
       syncPickedToInput();
+      updateDrawAndReleaseUI();
     };
 
     function syncPickedToInput() {
       document.getElementById('hand13Input').value = selectedCodes.join(' ');
       renderSelectedTray();
       renderRankAndSuitButtons();
+      updateDrawAndReleaseUI();
     }
 
     document.getElementById('undoBtn').addEventListener('click', () => {
@@ -706,14 +836,19 @@
       }
       if (selectedCodes.length > 0) {
         selectedCodes.pop();
+        markedToRelease.clear();
         syncPickedToInput();
+        updateDrawAndReleaseUI();
       }
     });
 
     document.getElementById('clearBtn').addEventListener('click', () => {
       selectedCodes = [];
       pendingRank = null;
+      markedToRelease.clear();
+      needsReleaseFirst = false;
       syncPickedToInput();
+      updateDrawAndReleaseUI();
       document.getElementById('solverResults').innerHTML = '';
       document.getElementById('solverStatus').style.display = 'none';
     });
@@ -734,7 +869,9 @@
       }
       selectedCodes = next;
       pendingRank = null;
+      markedToRelease.clear();
       syncPickedToInput();
+      updateDrawAndReleaseUI();
     });
 
     // --- EVALUATOR & SOLVER ---
@@ -895,15 +1032,30 @@
       });
     });
 
-    // ACAK 13: MAKS. 2X PER PEMAIN PER RONDE & ANTI-KEMBAR ANTAR-PEMAIN
-    document.getElementById('random13Btn').addEventListener('click', async () => {
+    // TARIK KARTU: MAKS. 2X PER RONDE, WAJIB LEPAS KARTU DULU JIKA INGIN TARIK ULANG, & ANTI-KEMBAR 52 KARTU KETAT
+    document.getElementById('drawBtn').addEventListener('click', async () => {
       const statusEl = document.getElementById('solverStatus');
       statusEl.style.display = 'block';
 
-      if (rollHistory.length >= MAX_RANDOM_ROLLS) {
+      if (drawUsedCount >= MAX_DRAWS_PER_ROUND) {
         statusEl.className = 'alert warn';
-        statusEl.textContent = `Jatah acak ronde ini sudah habis (maksimal ${MAX_RANDOM_ROLLS}x acak). Pilih salah satu hasil acakan di atas lalu kirim ke Room.`;
-        updateRandomButtonUI();
+        statusEl.textContent = `Jatah tarik kartu ronde ini sudah habis (maksimal ${MAX_DRAWS_PER_ROUND}x).`;
+        updateDrawAndReleaseUI();
+        return;
+      }
+
+      if (needsReleaseFirst && selectedCodes.length > 0) {
+        statusEl.className = 'alert warn';
+        statusEl.textContent = 'Kamu sudah memegang kartu. Tandai kartu yang ingin dilepas lalu klik "Lepas Kartu Terpilih" dulu sebelum menarik kartu lagi.';
+        updateDrawAndReleaseUI();
+        return;
+      }
+
+      const neededCount = 13 - selectedCodes.length;
+      if (neededCount <= 0) {
+        statusEl.className = 'alert warn';
+        statusEl.textContent = 'Kartu sudah genap 13. Lepas sebagian atau seluruh kartu dulu bila ingin menarik ulang.';
+        updateDrawAndReleaseUI();
         return;
       }
 
@@ -917,50 +1069,37 @@
           roomData = await fetchRoomData(roomCode);
           latestRoomData = roomData;
         } catch (e) {
-          // Gunakan data cache lokal jika gagal ambil
+          // Gunakan cache lokal jika gagal ambil
         }
       }
 
-      const forbiddenCards = getUsedCardsInRoom(roomData, myKey);
-      const availableDeck = createFullDeck().filter(c => !forbiddenCards.has(c.code));
+      const occupiedByOthers = getAllOccupiedCodesByOthers(roomData, myKey);
+      const myCurrentSet = new Set(selectedCodes);
 
-      if (availableDeck.length < 13) {
+      const availableDeck = createFullDeck().filter(
+        c => !occupiedByOthers.has(c.code) && !myCurrentSet.has(c.code)
+      );
+
+      if (availableDeck.length < neededCount) {
         statusEl.className = 'alert err';
-        statusEl.textContent = `Kartu di deck tersisa ${availableDeck.length} kartu (tidak cukup untuk 13 kartu tanpa kembar). Klik "Ronde Baru (Reset Kartu)" untuk mulai ronde baru.`;
+        statusEl.textContent = `Sisa kartu bebas di deck 52 hanya ${availableDeck.length} kartu (butuh ${neededCount} kartu tanpa kembar). Tunggu pemain lain melepas kartu atau klik "Ronde Baru (Reset Deck 52)".`;
         return;
       }
 
-      const drawnCodes = shuffleDeck(availableDeck).slice(0, 13).map(c => c.code);
-      rollHistory.push(drawnCodes);
-      activeRollIndex = rollHistory.length - 1;
-      selectedCodes = [...drawnCodes];
+      const drawn = shuffleDeck(availableDeck).slice(0, neededCount).map(c => c.code);
+      selectedCodes = [...selectedCodes, ...drawn];
       pendingRank = null;
+      markedToRelease.clear();
+      drawUsedCount += 1;
+      needsReleaseFirst = true;
 
       syncPickedToInput();
-      updateRandomButtonUI();
+      updateDrawAndReleaseUI();
+      await syncPlayerStateToRoom();
 
-      // Simpan kartu yang sedang dipegang pemain ini agar pemain lain tidak mendapat kartu yang sama
-      if (isFirebaseConfigured() && playerName && roomCode) {
-        try {
-          const playerUrl = `${FIREBASE_DB_URL}/rooms/${encodeURIComponent(roomCode)}/players/${encodeURIComponent(getCleanPlayerKey(playerName))}.json`;
-          const curRes = await fetch(playerUrl);
-          const curObj = curRes.ok ? (await curRes.json()) || {} : {};
-          await fetch(playerUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              ...curObj,
-              name: playerName,
-              reservedCodes: drawnCodes,
-              updatedAt: Date.now()
-            })
-          });
-        } catch (e) {
-          // Abaikan error jaringan sementara
-        }
+      if (selectedCodes.length === 13) {
+        document.getElementById('solveBtn').click();
       }
-
-      document.getElementById('solveBtn').click();
     });
 
     window.pilihSusunan = function(idx) {
@@ -998,13 +1137,9 @@
         window._lastPicks = result.picks;
         currentPickedArrangement = result.picks[0].item;
 
-        const remainingRolls = Math.max(0, MAX_RANDOM_ROLLS - rollHistory.length);
-        const rollInfo = rollHistory.length > 0
-          ? ` (Acakan ke-${rollHistory.length}/${MAX_RANDOM_ROLLS}, sisa ${remainingRolls}x acak)`
-          : '';
-
+        const remDraws = Math.max(0, MAX_DRAWS_PER_ROUND - drawUsedCount);
         statusEl.className = 'alert ok';
-        statusEl.textContent = `Ditemukan ${result.validCount.toLocaleString()} susunan valid${rollInfo}. Rekomendasi #1 otomatis dipilih.`;
+        statusEl.textContent = `Ditemukan ${result.validCount.toLocaleString()} susunan valid (Tarik terpakai ${drawUsedCount}/${MAX_DRAWS_PER_ROUND}, sisa ${remDraws}x). Rekomendasi #1 otomatis dipilih.`;
 
         resEl.innerHTML = result.picks.map((p, i) => `
           <div class="rec-card">
@@ -1073,9 +1208,18 @@
       const playersArr = Object.values(data.players).slice(0, MAX_PLAYERS_PER_ROOM);
       const readyCount = playersArr.filter(pl => pl.hasSubmitted || Boolean(pl.topText)).length;
 
+      let totalHeldOrLocked = 0;
+      for (const pl of playersArr) {
+        if (Array.isArray(pl.lockedCodes) && pl.lockedCodes.length > 0) {
+          totalHeldOrLocked += pl.lockedCodes.length;
+        } else if (Array.isArray(pl.heldCodes) && pl.heldCodes.length > 0) {
+          totalHeldOrLocked += pl.heldCodes.length;
+        }
+      }
+
       listEl.innerHTML = `
         <div class="alert ${showdown ? 'ok' : 'warn'}">
-          Status Room: <b>${showdown ? 'SHOWDOWN (Kartu Terbuka)' : 'MENUNGGU PEMAIN (Kartu Privat)'}</b> | Pemain: <b>${playersArr.length} / ${MAX_PLAYERS_PER_ROOM}</b> (Susunan siap: <b>${readyCount}</b>)
+          Status Room: <b>${showdown ? 'SHOWDOWN (Kartu Terbuka)' : 'MENUNGGU PEMAIN (Kartu Privat)'}</b> | Pemain: <b>${playersArr.length} / ${MAX_PLAYERS_PER_ROOM}</b> (Siap: <b>${readyCount}</b>) | Kartu di meja: <b>${Math.min(totalHeldOrLocked, 52)} / 52</b>
         </div>
         <table>
           <thead>
@@ -1155,7 +1299,9 @@
                 body: JSON.stringify({
                   name: playerName,
                   hasSubmitted: false,
-                  reservedCodes: [],
+                  lockedCodes: [],
+                  heldCodes: [],
+                  drawUsedCount: 0,
                   joinedAt: Date.now(),
                   updatedAt: Date.now()
                 })
@@ -1179,18 +1325,21 @@
     });
 
     document.getElementById('newRoundBtn').addEventListener('click', async () => {
-      resetLocalRollState();
+      drawUsedCount = 0;
+      needsReleaseFirst = false;
+      markedToRelease.clear();
       selectedCodes = [];
       pendingRank = null;
       currentPickedArrangement = null;
       syncPickedToInput();
+      updateDrawAndReleaseUI();
       document.getElementById('solverResults').innerHTML = '';
 
       const statusEl = document.getElementById('roomStatus');
       const roomCode = getCleanRoomCode();
       if (!isFirebaseConfigured()) {
         statusEl.className = 'alert ok';
-        statusEl.textContent = 'Ronde baru lokal dimulai. Jatah acak kembali 2x.';
+        statusEl.textContent = 'Ronde baru lokal dimulai. Deck 52 & jatah tarik 2x di-reset.';
         return;
       }
 
@@ -1205,7 +1354,9 @@
             body: JSON.stringify({
               name: pl.name,
               hasSubmitted: false,
-              reservedCodes: [],
+              lockedCodes: [],
+              heldCodes: [],
+              drawUsedCount: 0,
               joinedAt: pl.joinedAt || Date.now(),
               updatedAt: Date.now()
             })
@@ -1217,7 +1368,7 @@
           body: JSON.stringify(false)
         });
         statusEl.className = 'alert ok';
-        statusEl.textContent = `Ronde baru di Room ${roomCode} dimulai! Kartu terpakai di-reset & jatah acak tiap pemain kembali 2x.`;
+        statusEl.textContent = `Ronde baru di Room ${roomCode} dimulai! Seluruh 52 kartu dikembalikan ke deck & jatah tarik tiap pemain kembali 2x.`;
         await refreshRoomLoop();
       } catch (err) {
         statusEl.className = 'alert err';
@@ -1240,7 +1391,7 @@
       }
       if (!currentPickedArrangement) {
         statusEl.className = 'alert err';
-        statusEl.textContent = 'Cari rekomendasi susunan terlebih dahulu (klik "Cari Rekomendasi Susunan" atau "Acak 13").';
+        statusEl.textContent = 'Cari rekomendasi susunan terlebih dahulu (klik "Cari Rekomendasi Susunan" atau "Tarik Kartu").';
         return;
       }
 
@@ -1263,7 +1414,9 @@
       const payload = {
         name: playerName,
         hasSubmitted: true,
-        reservedCodes: finalCodes,
+        lockedCodes: finalCodes,
+        heldCodes: finalCodes,
+        drawUsedCount,
         top: arr.top,
         middle: arr.middle,
         bottom: arr.bottom,
@@ -1283,7 +1436,7 @@
 
       if (res.ok) {
         statusEl.className = 'alert ok';
-        statusEl.textContent = `Susunan ${playerName} berhasil dikirim ke Room ${roomCode}!`;
+        statusEl.textContent = `Susunan ${playerName} berhasil dikirim & dikunci ke Room ${roomCode}!`;
         await refreshRoomLoop();
       } else {
         statusEl.className = 'alert err';
@@ -1464,7 +1617,7 @@
 
     renderRankAndSuitButtons();
     renderSelectedTray();
-    updateRandomButtonUI();
+    updateDrawAndReleaseUI();
     renderPlayerInputs(4);
   </script>
 </body>
